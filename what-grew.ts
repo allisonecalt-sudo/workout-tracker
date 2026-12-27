@@ -8,6 +8,7 @@
 // Shared layer: strings out, no DOM, never imports app.ts or a screen.
 
 import type { LogEntry } from './types.js';
+import type { ArmLoad } from './state.js';
 import { honestWallSitLogs } from './viz.js';
 import { ellipticalRideRecords } from './cardio-notes.js';
 import { armFeelLoad } from './workout-feel.js';
@@ -36,7 +37,7 @@ function rideMinutes(r: { timeSec: number | null; minutes?: number | null }): nu
   return null;
 }
 
-const kg = (load: '1kg' | '2kg'): string => (load === '2kg' ? '2 kg' : '1 kg');
+const kg = (load: ArmLoad): string => load.replace('kg', ' kg');
 
 /** `chrono` = every session, oldest -> newest. */
 export function whatGrew(
@@ -68,7 +69,7 @@ export function whatGrew(
   // Arm curl: the load chip's own readings, first -> latest.
   const curls = chrono
     .map((l) => ({ date: l.date, load: armFeelLoad(l.armFeel, 'curl') }))
-    .filter((c): c is { date: string; load: '1kg' | '2kg' } => c.load !== null);
+    .filter((c): c is { date: string; load: ArmLoad } => c.load !== null);
   if (curls.length > 0) {
     const first = curls[0]!;
     const last = curls[curls.length - 1]!;

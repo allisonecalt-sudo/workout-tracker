@@ -17,7 +17,8 @@ import {
 } from '../program';
 import { defaultPathFor, isRideDay, workoutForPath } from '../paths';
 import { RIDE_NOTES, applyDayMode } from '../day-mode';
-import { startArmLoad } from '../workout-feel';
+import { startArmLoad, startMoveLoads } from '../workout-feel';
+import { isValidMoveFeelString, moveFeelSummary, withLoads } from '../move-feel';
 import { shownWeek, type WeekClockInput } from '../program-week';
 import type { LogEntry } from '../types';
 
@@ -92,9 +93,51 @@ test.describe('v78 — Round 4 Week 1 is written', () => {
     const logs = [
       { id: 'b', date: '2026-11-27T10:32:55.650Z', workout: 'B', armFeel: 'curl=@2kg;row=@2kg' },
     ] as unknown as LogEntry[];
-    expect(startArmLoad(logs, null, '10 · 1 kg · thumbs up')).toEqual({ curl: '1kg', row: '2kg' });
-    expect(startArmLoad(logs, null, '10–15 · 2 kg · thumbs up').curl).toBe('2kg');
+    const now = new Date('2026-12-30T18:00:00+02:00');
+    const plan = '10 · 1 kg · thumbs up';
+    expect(startArmLoad(logs, null, plan, now)).toEqual({ curl: '1kg', row: '2kg' });
+    expect(startArmLoad(logs, null, '10–15 · 2 kg · thumbs up', now).curl).toBe('2kg');
+    // v79: once she has curled this round, last used wins (3 kg is a weight she has now)
+    const later = [
+      ...logs,
+      { id: 'r4', date: '2026-12-28T16:00:00.000Z', workout: 'A', armFeel: 'curl=easy@3kg' },
+    ] as unknown as LogEntry[];
+    expect(startArmLoad(later, null, plan, now).curl).toBe('3kg');
     expect(startArmLoad(logs, null).curl).toBe('2kg');
+  });
+});
+
+test.describe('v79 — 1 to 4 kg on every move that uses a weight', () => {
+  const now = new Date('2026-12-30T18:00:00+02:00');
+  const moves = IDS.flatMap((id) => W.workouts[id].main);
+
+  test('opens on the plan: hinge and press 2 kg, squat none; then on what she used this round', () => {
+    expect(startMoveLoads([], moves, now)).toEqual({
+      bodyweighthiphinge: '2kg',
+      floorpress: '2kg',
+      chairsquat: 'none',
+    });
+    const logs = [
+      { id: 'old', date: '2026-11-27T10:00:00.000Z', moveFeel: 'floorpress=easy@4kg' },
+      { id: 'new', date: '2026-12-28T10:00:00.000Z', moveFeel: 'bodyweighthiphinge=@3kg' },
+    ] as unknown as LogEntry[];
+    const loads = startMoveLoads(logs, moves, now);
+    expect(loads['bodyweighthiphinge']).toBe('3kg');
+    expect(loads['floorpress']).toBe('2kg'); // an older round's weight does not carry over
+  });
+
+  test('the saved string carries the weight, passes the live CHECK shape, and a hurt move has none', () => {
+    const s = withLoads('floorpress=right;ride=easy@12min;chairsquat=hurt', {
+      floorpress: '3kg',
+      chairsquat: '1kg',
+      bodyweighthiphinge: '4kg',
+    })!;
+    expect(s).toBe('floorpress=right@3kg;ride=easy@12min;chairsquat=hurt;bodyweighthiphinge=@4kg');
+    expect(isValidMoveFeelString(s)).toBe(true);
+    expect(withLoads(null, {})).toBeNull();
+    expect(moveFeelSummary('floorpress=right@3kg;bodyweighthiphinge=@4kg', (x) => x)).toBe(
+      'floorpress right 3 kg · bodyweighthiphinge 4 kg'
+    );
   });
 });
 

@@ -508,7 +508,7 @@ test('R2 W3: gear card no longer says the band is waiting for a future week', as
   // order shifts, Yellow band is have-chip #1 now.
   await expect(gear.locator('.gear-chip-have')).toContainText([
     'Yellow band · B clamshells',
-    '1 kg + 2 kg pairs · your pick by pain',
+    '1, 2, 3 and 4 kg · your pick by pain',
   ]);
   await expect(gear).not.toContainText('Not in a workout yet');
   await expect(gear).not.toContainText('Booked for');

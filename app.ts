@@ -132,7 +132,7 @@ import {
   attachWorkoutHoldHandlers,
   setWorkoutHooks,
 } from './screens/workout.js';
-import { currentFeelMoves } from './workout-feel.js';
+import { currentFeelMoves, moveFeelWithLoads } from './workout-feel.js';
 import { renderProgress, attachProgressHandlers } from './screens/progress.js';
 import { renderWeeklyReview, computeWeekTotals, attachReviewHandlers } from './screens/review.js';
 
@@ -689,6 +689,7 @@ document.addEventListener('DOMContentLoaded', () => {
     sessionFirsts,
     currentSteppedMoves,
     currentFeelMoves,
+    moveFeelWithLoads,
     skippedStepsCount,
     resetState,
   });

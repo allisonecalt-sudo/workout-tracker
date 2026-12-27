@@ -9,17 +9,25 @@
 // still need the guards, so the strings and guards live below both. Strings out, no DOM writes.
 // RULE: shared layer - never imports app.ts or a screen (tests/import-graph.test.ts, default-deny).
 
-import type { Exercise } from './program.js';
+import { getRoundFor, type Exercise } from './program.js';
 import {
   state,
   PACE_RULE_SEEN_KEY,
   type ArmFeel,
   type ArmLoad,
   type ArmLoadState,
+  type MoveLoadState,
 } from './state.js';
 import type { LogEntry } from './types.js';
 import { escapeHtml } from './format.js';
-import { feelMoveFor, MOVE_FEEL_VALUES, slugFor, type SteppedMove } from './move-feel.js';
+import {
+  feelMoveFor,
+  MOVE_FEEL_VALUES,
+  parseMoveFeelString,
+  slugFor,
+  withLoads,
+  type SteppedMove,
+} from './move-feel.js';
 import { ARM_FEEL_STEPS, getCurrentWorkout } from './workout-now.js';
 
 // ---------- v48 · P5 (Sep 24 2026): arm feel + the LOAD CHIP ----------
@@ -34,25 +42,27 @@ import { ARM_FEEL_STEPS, getCurrentWorkout } from './workout-now.js';
 // ARM_FEEL_STEPS (the two 1 kg moves -> curl / row) lives in workout-now.ts (step 15a).
 export const ARM_FEEL_VALUES: readonly ArmFeel[] = ['easy', 'right', 'hard'];
 
-export const ARM_LOAD_VALUES: readonly ArmLoad[] = ['1kg', '2kg'];
+export const ARM_LOAD_VALUES: readonly ArmLoad[] = ['1kg', '2kg', '3kg', '4kg'];
 
 export function isArmFeel(v: unknown): v is ArmFeel {
   return typeof v === 'string' && (ARM_FEEL_VALUES as readonly string[]).includes(v);
 }
 
 export function isArmLoad(v: unknown): v is ArmLoad {
-  return v === '1kg' || v === '2kg';
+  return typeof v === 'string' && (ARM_LOAD_VALUES as readonly string[]).includes(v);
 }
 
 // v55 · fix r1: the heavier of two loads (or the one that's set, if only one
-// is) — armLoadMax's own update rule. '2kg' always wins over '1kg'.
+// is) — armLoadMax's own update rule. ('1kg' < '2kg' < '3kg' < '4kg' as plain text.)
 export function heavierArmLoad(
   a: ArmLoad | undefined,
   b: ArmLoad | undefined
 ): ArmLoad | undefined {
-  if (a === '2kg' || b === '2kg') return '2kg';
+  if (a && b) return a > b ? a : b;
   return a ?? b;
 }
+
+const loadLabel = (load: ArmLoad): string => load.replace('kg', ' kg');
 
 // v54 (Sep 27 2026) — how many sets a move's own `reps` text says ("2 sets ·
 // 12 reps", "2 sets · 12 reps each side"). An "N sets" / "N ×" / "N x" count
@@ -97,7 +107,7 @@ function renderArmLoadChips(step: 'curl' | 'row'): string {
   const current = state.armLoad[step] ?? '1kg';
   const chips = ARM_LOAD_VALUES.map((load) => {
     const on = current === load;
-    const label = load === '1kg' ? '1 kg' : '2 kg';
+    const label = loadLabel(load);
     return `<button class="arm-load-chip${on ? ' arm-load-chip-on' : ''}" type="button" data-arm-load-step="${step}" data-arm-load="${load}" aria-pressed="${on ? 'true' : 'false'}">${label}</button>`;
   }).join('');
   return `<div class="arm-load-row" role="group" aria-label="Load">${chips}</div>`;
@@ -114,7 +124,7 @@ function renderArmLoadChips(step: 'curl' | 'row'): string {
 // Storage blocked → it just shows every time (never crashes, never blocks).
 function renderPaceRuleOnce(): string {
   // v73.1: "try 2 kg" is no use when 2 kg is already picked.
-  if (state.armLoad.curl === '2kg') return '';
+  if ((state.armLoad.curl ?? '1kg') !== '1kg') return '';
   try {
     if (localStorage.getItem(PACE_RULE_SEEN_KEY) === '1') return '';
   } catch {
@@ -223,10 +233,100 @@ export function renderMoveFeel(
     return `
       <div class="move-feel move-feel-sets" role="group" aria-label="Sets">
         <span class="move-feel-label">Set ${done + 1} of ${total}</span>
+        ${renderMoveLoadChips(ex)}
         <button class="arm-set-btn" type="button" data-mark-set="${escapeHtml(setsKey)}">Set ${done + 1} done</button>
       </div>`;
   }
-  return renderFeelRow(slugFor(ex.name));
+  return renderMoveLoadChips(ex) + renderFeelRow(slugFor(ex.name));
+}
+
+// v79 (Dec 27 2026) - THE WEIGHT ON EVERY MOVE THAT USES ONE. Her words: "now i have 1,2,3,4 kg weights" ·
+// "put all in everything". Curl and row keep their own chips (arm_feel). Hinge, floor press and chair squat
+// get None / 1 / 2 / 3 / 4 kg here, saved in move_feel as `slug=feel@Nkg` (its CHECK always allowed kg).
+// Opens on what she last used THIS ROUND, else on what the plan's reps line says.
+const WEIGHT_MOVES: ReadonlySet<string> = new Set([
+  'Bodyweight hip hinge',
+  'Floor press',
+  'Chair squat',
+]);
+const MOVE_LOAD_VALUES: readonly (ArmLoad | 'none')[] = ['none', ...ARM_LOAD_VALUES];
+
+export function isMoveLoad(v: unknown): v is ArmLoad | 'none' {
+  return v === 'none' || isArmLoad(v);
+}
+
+export function isWeightMove(ex: Exercise): boolean {
+  return WEIGHT_MOVES.has(ex.name) && /\bkg\b|weight/.test(ex.reps ?? '');
+}
+
+/** The heavier of two picks; any weight beats none. */
+export function heavierMoveLoad(
+  a: ArmLoad | 'none' | undefined,
+  b: ArmLoad | 'none'
+): ArmLoad | 'none' {
+  if (a === undefined || a === 'none') return b;
+  return b === 'none' ? a : (heavierArmLoad(a, b) ?? b);
+}
+
+/** This round's logs only: a new round starts from its own plan, not from an older round's weight. */
+function logsThisRound(logs: LogEntry[], now: Date): LogEntry[] {
+  const start = new Date(getRoundFor(now).start + 'T00:00:00').getTime();
+  return logs.filter((l) => new Date(l.date).getTime() >= start);
+}
+
+export function startMoveLoad(
+  logs: LogEntry[],
+  ex: Exercise,
+  now: Date = new Date()
+): ArmLoad | 'none' {
+  const slug = slugFor(ex.name);
+  const newest = logsThisRound(logs, now).sort((a, b) => b.date.localeCompare(a.date));
+  for (const l of newest) {
+    const part = parseMoveFeelString(l.moveFeel).find((p) => p.slug === slug);
+    if (part && isArmLoad(part.qtyRaw)) return part.qtyRaw;
+  }
+  const reps = ex.reps ?? '';
+  // "when easy" (Round 3's squat) and "no weight" both start with nothing in her hands.
+  const plan = /no weight|when easy/.test(reps) ? null : /\b([1-4]) kg\b/.exec(reps);
+  return plan ? (`${plan[1]}kg` as ArmLoad) : 'none';
+}
+
+/** The picks a session opens on, slug -> weight, for every weighted move of the plan. */
+export function startMoveLoads(
+  logs: LogEntry[],
+  moves: readonly Exercise[],
+  now: Date = new Date()
+): MoveLoadState {
+  const out: MoveLoadState = {};
+  for (const ex of moves)
+    if (isWeightMove(ex)) out[slugFor(ex.name)] = startMoveLoad(logs, ex, now);
+  return out;
+}
+
+function renderMoveLoadChips(ex: Exercise): string {
+  if (!isWeightMove(ex)) return '';
+  const slug = slugFor(ex.name);
+  const current = state.moveLoad[slug] ?? 'none';
+  const chips = MOVE_LOAD_VALUES.map((load) => {
+    const on = current === load;
+    return `<button class="arm-load-chip${on ? ' arm-load-chip-on' : ''}" type="button" data-move-load-slug="${slug}" data-move-load="${load}" aria-pressed="${on ? 'true' : 'false'}">${load === 'none' ? 'None' : loadLabel(load)}</button>`;
+  }).join('');
+  return `<div class="arm-load-row" role="group" aria-label="Load">${chips}</div>`;
+}
+
+/** move_feel with the weight of every weighted move she really did (Done, or a feel tapped). */
+export function moveFeelWithLoads(base: string | null): string | null {
+  const w = getCurrentWorkout();
+  const loads: Record<string, string> = {};
+  for (const ex of w?.main ?? []) {
+    if (!isWeightMove(ex)) continue;
+    const slug = slugFor(ex.name);
+    const load = state.moveLoadMax[slug];
+    const feel = state.moveFeel[slug];
+    const did = (state.setsDoneFor[ex.name] ?? 0) > 0 || (feel !== undefined && feel !== 'hurt');
+    if (did && load && load !== 'none') loads[slug] = load;
+  }
+  return withLoads(base, loads);
 }
 
 // v63 item 3 (Oct 19 2026): the "This hurts" button, under the feel row on every move page. One tap skips
@@ -265,7 +365,7 @@ export function armFeelLoad(s: string | null | undefined, key: 'curl' | 'row'): 
   for (const part of s.split(';')) {
     const [k, rest] = part.split('=');
     if (k !== key) continue;
-    const m = /@(1kg|2kg)$/.exec(rest ?? '');
+    const m = /@([1-4]kg)$/.exec(rest ?? '');
     return m ? (m[1] as ArmLoad) : null;
   }
   return null;
@@ -290,13 +390,17 @@ export function defaultArmLoad(logs: LogEntry[]): ArmLoadState {
 /** v74.2: the chips a session OPENS on. She picks by pain, so on a WRIST day the optional Hammer curl
  * starts at 1 kg (next to "go lighter") even when 2 kg was last used; every other day = last used.
  * v78 (Dec 27 2026): the same when the plan itself writes the curl at 1 kg (Round 4's lighter start),
- * so the chip and the card never disagree. `curlReps` = today's Hammer curl reps line. */
+ * until she has logged a curl this round (v79); from then on, last used. `curlReps` = today's reps line. */
 export function startArmLoad(
   logs: LogEntry[],
   dayMode: string | null,
-  curlReps = ''
+  curlReps = '',
+  now: Date = new Date()
 ): ArmLoadState {
   const load = defaultArmLoad(logs);
-  if (dayMode === 'wrist' || /\b1 kg\b/.test(curlReps)) load.curl = '1kg';
+  const lighterStart =
+    /\b1 kg\b/.test(curlReps) &&
+    !logsThisRound(logs, now).some((l) => armFeelLoad(l.armFeel, 'curl'));
+  if (dayMode === 'wrist' || lighterStart) load.curl = '1kg';
   return load;
 }

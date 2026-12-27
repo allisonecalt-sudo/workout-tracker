@@ -13,7 +13,13 @@
 // RULE: shared layer - never imports app.ts or a screen (tests/import-graph.test.ts, default-deny).
 
 import { isMoveFeelValue, isMoveFeelMark } from './move-feel.js';
-import { isArmFeel, isArmLoad, heavierArmLoad, defaultArmLoad } from './workout-feel.js';
+import {
+  isArmFeel,
+  isArmLoad,
+  isMoveLoad,
+  heavierArmLoad,
+  defaultArmLoad,
+} from './workout-feel.js';
 import type { Phase } from './program.js';
 import { ui } from './ui.js';
 import { ellipticalMinutes } from './cardio-readings.js';
@@ -24,6 +30,7 @@ import {
   type ArmFeelState,
   type MoveFeelState,
   type ArmLoadState,
+  type MoveLoadState,
   type ActiveSessionSnapshot,
   ACTIVE_SESSION_KEY,
   WW_RESULT_KEY,
@@ -127,6 +134,16 @@ function sanitizeArmLoad(v: unknown): ArmLoadState {
   const out: ArmLoadState = {};
   if (isArmLoad(o.curl)) out.curl = o.curl;
   if (isArmLoad(o.row)) out.row = o.row;
+  return out;
+}
+
+// v79 (Dec 27 2026): slug -> weight; absent in an older snapshot, junk dropped.
+function sanitizeMoveLoad(v: unknown): MoveLoadState {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const out: MoveLoadState = {};
+  for (const [slug, load] of Object.entries(v as Record<string, unknown>)) {
+    if (/^[a-z]+$/.test(slug) && isMoveLoad(load)) out[slug] = load;
+  }
   return out;
 }
 
@@ -304,6 +321,8 @@ function readActiveSnapshot(): ActiveSessionSnapshot | null {
           row: heavierArmLoad(max.row, load.row),
         };
       })(),
+      moveLoad: sanitizeMoveLoad(snap.moveLoad),
+      moveLoadMax: sanitizeMoveLoad(snap.moveLoadMax),
       // v54: a pre-v54 snapshot has no sets-done → {} (nothing marked yet).
       setsDoneFor: sanitizeSetsDoneFor(snap.setsDoneFor),
       // v60 fix: a pre-fix snapshot has no held-sets key → {} (nothing lost —
@@ -397,6 +416,8 @@ export function applyActiveSnapshot(snap: ActiveSessionSnapshot): void {
   state.rideFeel = snap.rideFeel;
   state.armLoad = snap.armLoad;
   state.armLoadMax = snap.armLoadMax;
+  state.moveLoad = snap.moveLoad ?? {};
+  state.moveLoadMax = snap.moveLoadMax ?? {};
   state.setsDoneFor = snap.setsDoneFor;
   state.stretchTicks = snap.stretchTicks;
   state.completedSteps = snap.completedSteps;
@@ -514,6 +535,8 @@ export function resetState(): void {
   state.rideFeel = null; // v61
   state.armLoad = defaultArmLoad(loadLogs()); // v55: default = last used, else 1 kg
   state.armLoadMax = { ...state.armLoad }; // v55 · fix r1
+  state.moveLoad = {}; // v79
+  state.moveLoadMax = {};
   state.setsDoneFor = {}; // v54
   state.backSomethingOpen = false;
   state.wristPain = 0;

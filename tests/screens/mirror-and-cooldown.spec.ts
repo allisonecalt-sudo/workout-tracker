@@ -393,7 +393,7 @@ test.describe('v48 P6 mirror', () => {
     // v55 · fix r3: "pairs" is back (she owns a pair of each) — see
     // GEAR_CHIPS' own comment.
     await expect(page.locator('.gear-chip').nth(2)).toHaveText(
-      '✅ 1 kg + 2 kg pairs · your pick by pain'
+      '✅ 1, 2, 3 and 4 kg · your pick by pain'
     );
     await expect(app).not.toContainText('tell Claude');
     // v55 · fix r1 (Sep 27 2026): the Settings neck card still said "Lisa" on

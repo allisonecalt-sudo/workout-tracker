@@ -52,4 +52,60 @@ test.describe('v78 — Round 4 on the phone', () => {
     for (const p of ['38', '48', '60']) await expect(app).toContainText(p);
     await page.screenshot({ path: 'test-results/r4-prelog-c.png' });
   });
+
+  test('v79: B offers 1-4 kg on hinge, row and press, and saves what she picked', async ({
+    page,
+  }) => {
+    await page.locator('button.home-chip[data-workout="B"]').click();
+    await page.locator('#begin').click();
+    const seen = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      if (await page.locator('#save-log').isVisible()) break;
+      const nameEl = page.locator('.exercise-name').first();
+      const name = (await nameEl.isVisible()) ? ((await nameEl.textContent()) ?? '') : '';
+      if (!seen.has(name) && name.toLowerCase().includes('hinge')) {
+        await expect(page.locator('[data-move-load]')).toHaveCount(5);
+        await expect(page.locator('[data-move-load="2kg"]')).toHaveAttribute(
+          'aria-pressed',
+          'true'
+        );
+        await page.locator('[data-move-load="3kg"]').click();
+        await expect(page.locator('[data-move-load="3kg"]')).toHaveAttribute(
+          'aria-pressed',
+          'true'
+        );
+        await page.screenshot({ path: 'test-results/r4-hinge.png' });
+      }
+      if (!seen.has(name) && name === 'One-arm dumbbell row') {
+        await expect(page.locator('[data-arm-load]')).toHaveCount(4);
+        await page.locator('[data-arm-load="4kg"]').click();
+      }
+      if (!seen.has(name) && name === 'Floor press') {
+        await page.locator('[data-move-load="1kg"]').click(); // lighter than the plan is saved as lighter
+      }
+      seen.add(name);
+      if (await page.locator('#ww-elliptical').isVisible()) {
+        await page.locator('#ww-elliptical').click();
+        continue;
+      }
+      const next = page.locator('#next, #ride-numbers-skip, #start-round-2');
+      if (!(await next.first().isVisible())) break;
+      await next.first().click();
+    }
+    await page.locator('#save-log').click();
+    await expect(page.locator('#week-title')).toBeVisible();
+    const log = await page.evaluate(
+      () =>
+        (
+          JSON.parse(localStorage.getItem('workout-tracker:logs') ?? '[]') as {
+            date: string;
+            armFeel?: string;
+            moveFeel?: string;
+          }[]
+        ).sort((a, b) => b.date.localeCompare(a.date))[0]!
+    );
+    expect(log.armFeel).toBe('row=@4kg');
+    expect(log.moveFeel).toContain('bodyweighthiphinge=@3kg');
+    expect(log.moveFeel).toContain('floorpress=@1kg');
+  });
 });

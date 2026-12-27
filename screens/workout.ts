@@ -133,6 +133,10 @@ import {
   isArmLoad,
   heavierArmLoad,
   startArmLoad,
+  startMoveLoads,
+  isMoveLoad,
+  isWeightMove,
+  heavierMoveLoad,
   markPaceRuleSeen,
   multiSetCount,
   renderArmFeel,
@@ -790,7 +794,30 @@ export function attachWorkoutFeelHandlers2(): void {
       // trying 2 kg doesn't erase the 2 kg attempt from what gets saved.
       state.armLoadMax = {
         ...state.armLoadMax,
-        [step]: heavierArmLoad(state.armLoadMax[step], load),
+        // v79: before a set is done the tap IS the pick (going lighter than the chip opened on used to
+        // be saved as the heavier one); after that it only climbs.
+        [step]:
+          (state.setsDoneFor[getCurrentExercise()?.name ?? ''] ?? 0) > 0
+            ? heavierArmLoad(state.armLoadMax[step], load)
+            : load,
+      };
+      saveActiveSession();
+      requestRender();
+    });
+  });
+  // v79 (Dec 27 2026): the same chip on hinge / floor press / chair squat (None, 1-4 kg).
+  document.querySelectorAll<HTMLButtonElement>('[data-move-load]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const slug = btn.dataset['moveLoadSlug'];
+      const load = btn.dataset['moveLoad'];
+      if (!slug || !isMoveLoad(load)) return;
+      state.moveLoad = { ...state.moveLoad, [slug]: load };
+      // Once a set is done the heaviest pick is kept (armLoadMax's rule); before that the tap IS the pick,
+      // so choosing lighter than the chip opened on is saved as lighter.
+      const did = (state.setsDoneFor[getCurrentExercise()?.name ?? ''] ?? 0) > 0;
+      state.moveLoadMax = {
+        ...state.moveLoadMax,
+        [slug]: did ? heavierMoveLoad(state.moveLoadMax[slug], load) : load,
       };
       saveActiveSession();
       requestRender();
@@ -1674,6 +1701,8 @@ function beginExercises(): void {
   const curlReps = startWorkoutNow?.paths?.optional?.find((ex) => ex.name === 'Hammer curl')?.reps;
   state.armLoad = startArmLoad(loadLogs(), state.dayMode, curlReps); // v55: default = last used, else 1 kg (v74.2: wrist day curl = 1 kg)
   state.armLoadMax = { ...state.armLoad }; // v55 · fix r1: starts equal, then only climbs
+  state.moveLoad = startMoveLoads(loadLogs(), startWorkoutNow?.main ?? []); // v79: hinge, press, squat
+  state.moveLoadMax = { ...state.moveLoad };
   state.setsDoneFor = {}; // v54: sets-done belongs to one session, same as armFeel
   state.stretchTicks = {}; // v48 · P7: ticks belong to one session
   state.completedSteps = {}; // v50 · jump list: done-marks belong to one session
@@ -1820,7 +1849,7 @@ function advanceExercise(opts: { hurtSlug?: string } = {}): void {
     // tap), so Done is the only "she was really here" signal their 1 kg / 2 kg
     // load pick has. Mark it, so armFeelString saves the load (arm_feel).
     const cur = getCurrentExercise();
-    if (cur && ARM_FEEL_STEPS[cur.name] && multiSetCount(cur.reps) === 1) {
+    if (cur && (ARM_FEEL_STEPS[cur.name] || isWeightMove(cur)) && multiSetCount(cur.reps) === 1) {
       state.setsDoneFor = { ...state.setsDoneFor, [cur.name]: state.setsDoneFor[cur.name] || 1 };
     }
   }

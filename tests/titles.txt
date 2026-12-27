@@ -1088,7 +1088,7 @@ v64 what grew (pure) › wall sit: honest readings only (pre Sep 24 prescribed h
 v64.1 - a partial week never reads like a full one by its number alone › partial squares show count/target, full squares just the number (filled)
 v64.1 - at 360px a value never breaks mid-value › "10 min → 30 min" and the wrist sequence stay on one line; no sideways scroll
 v64.1 - the non-tappable Sick square is the same box as the buttons › same height and width floor, same baseline row, as a tappable square
-v73 - the version › package.json appVersion (the one source) is v78
+v73 - the version › package.json appVersion (the one source) is v79
 v73 — Round 3 Week 1 is the written plan › A: cool-down is chin tucks, then her stretches at 45 s, and no shoulder / calf stretch
 v73 — Round 3 Week 1 is the written plan › A: the five main moves are in priority order, 2 rounds
 v73 — Round 3 Week 1 is the written plan › A: warm-up is the ride ('Outdoor walk', exact name) then the 1-minute primer
@@ -1125,7 +1125,7 @@ v73 — path slicing › the plan row itself is never changed by slicing
 v73 — session_path on the wire › a server without the column still saves: the legacy retry drops session_path
 v73 — session_path on the wire › the payload carries session_path; an older row and D carry null
 v73 — the load chip maps to Round 3 › Hammer curl is the curl chip and One-arm dumbbell row is the row chip; the old names stay
-v73 — the load chip on the Round 3 arm moves › One-arm dumbbell row (B, 48 path) shows the 1 kg / 2 kg chips and saves the pick in arm_feel
+v73 — the load chip on the Round 3 arm moves › One-arm dumbbell row (B, 48 path) shows the 1 / 2 / 3 / 4 kg chips and saves the pick in arm_feel
 v73 — the path decides the moves, and is saved › Start without a pick walks the 48 path and saves session_path 48
 v73 — the path decides the moves, and is saved › the 38 pick walks 3 moves and is saved
 v73 — the path decides the moves, and is saved › the 60 pick: all five moves and the optional Hammer curl last in each round
@@ -1361,8 +1361,11 @@ v78 — Round 4 Week 1 is written › the elliptical starts every workout: 10 / 
 v78 — Round 4 Week 1 is written › the moves on each path: 38 = 3, 48 = 4, 60 = all
 v78 — Round 4 on the phone › C opens with all three paths, and its first page offers the elliptical
 v78 — Round 4 on the phone › Home: Week 1, 0 of 3, no D, C is Hips + Core
+v78 — Round 4 on the phone › v79: B offers 1-4 kg on hinge, row and press, and saves what she picked
 v78 — the week clock after the break › Sunday Dec 27 opens Round 4 Week 1, empty; the day before is still Round 3
 v78 — the week clock after the break › counts out of 3 with no D, and a later week repeats Week 1 until she writes it
+v79 — 1 to 4 kg on every move that uses a weight › opens on the plan: hinge and press 2 kg, squat none; then on what she used this round
+v79 — 1 to 4 kg on every move that uses a weight › the saved string carries the weight, passes the live CHECK shape, and a hurt move has none
 video-only exercise still shows a picture, with the video one tap away
 voice-note ↔ variant sweep: no voiceScript names a kg/kilo number its own reps text lacks
 voice-note ↔ variant: a LOAD CHIP move states no fixed kilogram number › "1 kg biceps curl"'s voiceScript says "one or two kilos", never a fixed "one kilogram"/"1 kg"

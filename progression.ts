@@ -241,16 +241,16 @@ export type ArmFeelKey = 'curl' | 'row';
 export function armFeelPart(
   s: string | null,
   key: ArmFeelKey
-): { feel: 'easy' | 'right' | 'hard'; load: '1kg' | '2kg' | null } | null {
+): { feel: 'easy' | 'right' | 'hard'; load: '1kg' | '2kg' | '3kg' | '4kg' | null } | null {
   if (!s) return null;
   for (const part of s.split(';')) {
     const [k, rest] = part.split('=');
     if (k !== key || !rest) continue;
-    const m = /^(easy|right|hard)(?:@(1kg|2kg))?$/.exec(rest);
+    const m = /^(easy|right|hard)(?:@([1-4]kg))?$/.exec(rest);
     if (!m) continue;
     return {
       feel: m[1] as 'easy' | 'right' | 'hard',
-      load: (m[2] as '1kg' | '2kg' | undefined) ?? null,
+      load: (m[2] as '1kg' | '2kg' | '3kg' | '4kg' | undefined) ?? null,
     };
   }
   return null;

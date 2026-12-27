@@ -262,6 +262,9 @@ export type AppState = {
   // survives even if set 2 was 1 kg. Starts equal to armLoad at session start
   // (defaultArmLoad), same convention.
   armLoadMax: ArmLoadState;
+  // v79 (Dec 27 2026): the same pair for the moves that save in move_feel (hinge, floor press, squat).
+  moveLoad: MoveLoadState;
+  moveLoadMax: MoveLoadState;
   // v54 (Sep 27 2026) — CHIP AFTER THE LAST SET: how many sets of a multi-set
   // arm-feel move (curl, prone row) she's marked done THIS visit, keyed by
   // exercise name (upperBack runs once per session — see Workout's own
@@ -308,7 +311,10 @@ export type ArmFeelState = { curl?: ArmFeel; row?: ArmFeel };
 // v58 — one slug per stepped move (move-feel.ts's slugFor), never curl/row.
 export type MoveFeelState = Record<string, MoveFeelMark>;
 // v55 (Sep 27 2026) — the two dumbbells she owns now; her pick, per set.
-export type ArmLoad = '1kg' | '2kg';
+// v79 (Dec 27 2026): 1, 2, 3 and 4 kg - "now i have 1,2,3,4 kg weights".
+export type ArmLoad = '1kg' | '2kg' | '3kg' | '4kg';
+// v79: every OTHER move done with a weight (hinge, floor press, chair squat), slug -> her pick. 'none' = no weight.
+export type MoveLoadState = Record<string, ArmLoad | 'none'>;
 export type ArmLoadState = { curl?: ArmLoad; row?: ArmLoad };
 
 export type ActiveSessionSnapshot = {
@@ -376,6 +382,9 @@ export type ActiveSessionSnapshot = {
   // v55 · fix r1: the heaviest-so-far tracker survives an app close too, same
   // reason as armLoad — see armLoadMax's own comment on AppState.
   armLoadMax: ArmLoadState;
+  // v79: absent in an older snapshot.
+  moveLoad?: MoveLoadState;
+  moveLoadMax?: MoveLoadState;
   // v54: how many sets of a multi-set move she's marked done survive an app
   // close too, same as armFeel — an app close mid-set shouldn't reset her
   // spot back to "Set 1".
@@ -594,6 +603,8 @@ export const state: AppState = {
   rideFeel: null,
   armLoad: {},
   armLoadMax: {},
+  moveLoad: {},
+  moveLoadMax: {},
   setsDoneFor: {},
   backSomethingOpen: false,
   stretchTicks: {},

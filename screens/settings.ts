@@ -60,7 +60,7 @@ const GEAR_CHIPS: { have: boolean; text: string }[] = [
   // of each (that's what "your pick by pain" every set implies), and the
   // separate checked "1 kg · A+B arm block" chip above was just this same
   // fact said twice, so it's dropped instead of the word.
-  { have: true, text: '1 kg + 2 kg pairs · your pick by pain' },
+  { have: true, text: '1, 2, 3 and 4 kg · your pick by pain' },
   { have: false, text: 'Peanut (2 tennis balls in a sock)' },
 ];
 

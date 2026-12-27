@@ -259,7 +259,7 @@ test.describe('v73 — Skip on the mood page and on the time page', () => {
 test.describe('v73 — the load chip on the Round 3 arm moves', () => {
   test.use({ viewport: { width: 412, height: 915 } });
 
-  test('One-arm dumbbell row (B, 48 path) shows the 1 kg / 2 kg chips and saves the pick in arm_feel', async ({
+  test('One-arm dumbbell row (B, 48 path) shows the 1 / 2 / 3 / 4 kg chips and saves the pick in arm_feel', async ({
     page,
   }) => {
     await openPreLog(page, SUN_R3, 'B');
@@ -271,7 +271,7 @@ test.describe('v73 — the load chip on the Round 3 arm moves', () => {
       if (!(await tapForward(page))) break;
     }
     await expect(page.locator('.exercise-name').first()).toHaveText('One-arm dumbbell row');
-    await expect(page.locator('[data-arm-load-step="row"]')).toHaveCount(2);
+    await expect(page.locator('[data-arm-load-step="row"]')).toHaveCount(4);
     await page.locator('[data-arm-load-step="row"][data-arm-load="2kg"]').click();
     await walkToPostLog(page);
     await page.locator('#save-log').click();

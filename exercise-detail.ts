@@ -2471,7 +2471,7 @@ export const EXERCISE_DETAIL: Record<string, ExerciseDetail> = {
       'Keep your elbows pinned at your sides.',
       'Keep your thumbs up and your wrists straight.',
       'Lower the weights slowly.',
-      'Pick 1 kg or 2 kg with the chips, by how it feels.',
+      'Pick your weight with the chips, by how it feels.',
     ],
     donts: [
       "Don't swing the weights up with your back.",

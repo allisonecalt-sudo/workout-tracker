@@ -348,6 +348,23 @@ export function withOverrideFeel(
   return rebuilt.join(';');
 }
 
+/** v79 (Dec 27 2026): adds the weight she used, slug -> 'Nkg', to a saved string: `floorpress=right@3kg`, or
+ * `floorpress=@3kg` when she tapped no feel. A hurt move keeps no weight. */
+export function withLoads(
+  base: string | null,
+  loads: Readonly<Record<string, string>>
+): string | null {
+  const parts = parseMoveFeelString(base);
+  const out = parts.map((p) => {
+    const qty = p.feel !== 'hurt' ? (loads[p.slug] ?? p.qtyRaw) : p.qtyRaw;
+    return `${p.slug}=${p.feel ?? ''}${qty !== null ? `@${qty}` : ''}`;
+  });
+  for (const [slug, load] of Object.entries(loads)) {
+    if (!parts.some((p) => p.slug === slug)) out.push(`${slug}=@${load}`);
+  }
+  return out.length > 0 ? out.join(';') : null;
+}
+
 export type MoveFeelPart = { slug: string; feel: MoveFeelMark | null; qtyRaw: string | null };
 
 // The reverse of moveFeelString — reads a saved "slug=feel@qty" string back
@@ -373,10 +390,10 @@ export function moveFeelSummary(
   nameFor: (slug: string) => string | null
 ): string {
   return parseMoveFeelString(raw)
-    .filter((p) => p.feel !== null)
+    .filter((p) => p.feel !== null || p.qtyRaw?.endsWith('kg') === true)
     .map((p) => {
       const qty = p.qtyRaw === null ? '' : ` ${p.qtyRaw.replace(/(\d)(kg|s|min)$/, '$1 $2')}`;
-      return `${nameFor(p.slug) ?? p.slug} ${p.feel}${qty}`;
+      return `${nameFor(p.slug) ?? p.slug}${p.feel ? ` ${p.feel}` : ''}${qty}`;
     })
     .join(' · ');
 }
