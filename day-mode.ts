@@ -21,6 +21,7 @@ import {
   R3_RIDE_NOTE,
   R3W2_C_RIDE_NOTE,
   R3W2_RIDE_NOTE,
+  R4_RIDE_NOTE,
   type Exercise,
   type PathId,
   type Workout,
@@ -141,7 +142,7 @@ const KNEE_RIDE_NOTE =
  * the long ride, a back day replaces the ride note with this one line. */
 export const BACK_C_RIDE_NOTE =
   'Back day: ride if standing tall on it is comfortable. If not, switch to a 5–10 min walk.';
-const BASE_RIDE_NOTES: readonly string[] = [R3_RIDE_NOTE, R3W2_RIDE_NOTE];
+const BASE_RIDE_NOTES: readonly string[] = [R3_RIDE_NOTE, R3W2_RIDE_NOTE, R4_RIDE_NOTE];
 export const RIDE_NOTES: readonly string[] = [
   ...BASE_RIDE_NOTES,
   R3W2_C_RIDE_NOTE,

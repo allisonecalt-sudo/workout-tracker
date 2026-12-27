@@ -37,6 +37,9 @@ import type { LogEntry } from '../types';
 const W2 = PROGRAM.find((wp) => wp.round === 3 && wp.weekNum === 2)!;
 const W1 = PROGRAM.find((wp) => wp.round === 3 && wp.weekNum === 1)!;
 const names = (w: Workout): string[] => w.main.map((e) => e.name);
+// v78 (Dec 27 2026): walkWeeks defaults to the wall clock, and these weeks close by themselves once the real
+// date is past them. Pinned to the Tuesday of Week 2.
+const NOW = new Date('2026-11-24T20:00:00+02:00');
 
 test.describe('v77 — Round 3 Week 2 is written', () => {
   test('the row: Round 3 Week 2, starts Sun Nov 22, flagged cIsRide; Week 1 is not flagged', () => {
@@ -190,7 +193,7 @@ test.describe('v77 — which weeks count out of 3', () => {
       workout: w as 'A' | 'B' | 'C',
     }));
   const lineFor = (letters: string[], outOf3: boolean, hasD = false): string => {
-    const { open, spans } = walkWeeks(sessions(...letters), [], []);
+    const { open, spans } = walkWeeks(sessions(...letters), [], [], undefined, [], NOW);
     const span = open ?? spans[spans.length - 1] ?? null;
     return weekCountLine({ span }, hasD, false, outOf3);
   };
@@ -203,7 +206,7 @@ test.describe('v77 — which weeks count out of 3', () => {
   });
 
   test('a closed week reads "3 of 3 ✓", D or not', () => {
-    const { spans } = walkWeeks(sessions('A', 'B', 'C'), [], []);
+    const { spans } = walkWeeks(sessions('A', 'B', 'C'), [], [], undefined, [], NOW);
     const closed = spans[spans.length - 1]!;
     expect(closed.missing).toEqual([]);
     expect(weekCountLine({ span: closed }, false, false, true)).toBe('3 of 3 ✓');
@@ -213,7 +216,7 @@ test.describe('v77 — which weeks count out of 3', () => {
   test('a week before the flag reads exactly as today ("N of 4", D named)', () => {
     expect(weekCountLine({ span: null })).toBe('0 of 4 · A, B, C and D to go');
     expect(lineFor(['A'], false)).toBe('1 of 4 · B, C and D left');
-    const { spans } = walkWeeks(sessions('A', 'B', 'C'), [], []);
+    const { spans } = walkWeeks(sessions('A', 'B', 'C'), [], [], undefined, [], NOW);
     const closed = spans[spans.length - 1]!;
     expect(weekCountLine({ span: closed }, false, false, false)).toBe('complete · 3 of 4');
     expect(weekCountLine({ span: closed }, true, false, false)).toBe('4 of 4 ✓');
@@ -340,7 +343,7 @@ test.describe("v77 — C's ride counts in the week's ride minutes", () => {
       date: l.date,
       workout: l.workout as 'A' | 'C',
     }));
-    const { spans, open, pending } = walkWeeks(sessions, [], []);
+    const { spans, open, pending } = walkWeeks(sessions, [], [], undefined, [], NOW);
     const weekOf = new Map<string, { round: number; week: number }>();
     for (const sp of [...spans, ...(open ? [open] : [])]) {
       for (const s of sp.sessions) weekOf.set(s.id, sp.key);

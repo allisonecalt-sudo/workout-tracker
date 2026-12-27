@@ -68,7 +68,7 @@ PROGRAM — names resolve where the app looks them up › move-feel slugs: every
 PROGRAM — names resolve where the app looks them up › the exceptions list holds no stale name (every listed name is still in the program)
 PROGRAM — shape › (round, weekNum) is unique and ascending; startsOn strictly ascends with it
 PROGRAM — shape › every startsOn is a Saturday (weeks are Sat-Fri throughout the app)
-PROGRAM — shape › has exactly 22 weeks (the Settings "Program weeks" number)
+PROGRAM — shape › has exactly 23 weeks (the Settings "Program weeks" number)
 PROGRAM — the Jul 8 timer rule › every sustained hold has durationSec AND isTimed (except the named Round-1 W1-W4 stretches)
 PROGRAM — the Jul 8 timer rule › isTimed and durationSec always travel together (never one without the other)
 PROGRAM — the Jul 8 timer rule › the exceptions list holds no stale name (each listed stretch still occurs in Round 1 weeks 1-4)
@@ -365,7 +365,7 @@ moveFeelString / parseMoveFeelString — tap saves the right slug/qty › parseM
 moveFeelSummary: the Session screen line › a slug the plan no longer has stays as saved; nothing saved is an empty string
 moveFeelSummary: the Session screen line › every move's feel, with its seconds / minutes spaced
 multi-week: "Coming next week" preview renders in Progress with diff
-multi-week: Settings About shows Program weeks count (22) — pre-launch, unchanged
+multi-week: Settings About shows Program weeks count (23) — pre-launch, unchanged
 multi-week: Week 4 content active for May 25 (Session A holds — squats 12, plank 1x15s)
 multi-week: home week-banner reads Week 3 for May 16-22 range
 multi-week: pre-log overview shows Week 3 badge in May 16-22 range
@@ -1088,7 +1088,7 @@ v64 what grew (pure) › wall sit: honest readings only (pre Sep 24 prescribed h
 v64.1 - a partial week never reads like a full one by its number alone › partial squares show count/target, full squares just the number (filled)
 v64.1 - at 360px a value never breaks mid-value › "10 min → 30 min" and the wrist sequence stay on one line; no sideways scroll
 v64.1 - the non-tappable Sick square is the same box as the buttons › same height and width floor, same baseline row, as a tappable square
-v73 - the version › package.json appVersion (the one source) is v77.1
+v73 - the version › package.json appVersion (the one source) is v78
 v73 — Round 3 Week 1 is the written plan › A: cool-down is chin tucks, then her stretches at 45 s, and no shoulder / calf stretch
 v73 — Round 3 Week 1 is the written plan › A: the five main moves are in priority order, 2 rounds
 v73 — Round 3 Week 1 is the written plan › A: warm-up is the ride ('Outdoor walk', exact name) then the 1-minute primer
@@ -1354,6 +1354,15 @@ v77.1 — Skip cardio today is hidden on Workout C only › Week 2 A keeps "Skip
 v77.1 — Skip cardio today is hidden on Workout C only › Week 2 B keeps "Skip cardio today"
 v77.1 — Skip cardio today is hidden on Workout C only › Week 2 C on a knee day (the ride is the walk lane): no skip either
 v77.1 — Skip cardio today is hidden on Workout C only › Week 2 C: the lane picker has no skip, on any day mode; the lanes are still there
+v78 — Round 4 Week 1 is written › a knee day still takes her off the elliptical
+v78 — Round 4 Week 1 is written › lighter: no rep ranges, 1 kg curls, 2 kg at most, no weight on the squat
+v78 — Round 4 Week 1 is written › the curl chip opens at the 1 kg the plan says, although 2 kg was last used
+v78 — Round 4 Week 1 is written › the elliptical starts every workout: 10 / 12 / 15 min, never a long ride
+v78 — Round 4 Week 1 is written › the moves on each path: 38 = 3, 48 = 4, 60 = all
+v78 — Round 4 on the phone › C opens with all three paths, and its first page offers the elliptical
+v78 — Round 4 on the phone › Home: Week 1, 0 of 3, no D, C is Hips + Core
+v78 — the week clock after the break › Sunday Dec 27 opens Round 4 Week 1, empty; the day before is still Round 3
+v78 — the week clock after the break › counts out of 3 with no D, and a later week repeats Week 1 until she writes it
 video-only exercise still shows a picture, with the video one tap away
 voice-note ↔ variant sweep: no voiceScript names a kg/kilo number its own reps text lacks
 voice-note ↔ variant: a LOAD CHIP move states no fixed kilogram number › "1 kg biceps curl"'s voiceScript says "one or two kilos", never a fixed "one kilogram"/"1 kg"

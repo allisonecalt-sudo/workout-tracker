@@ -1670,7 +1670,9 @@ function beginExercises(): void {
   state.armFeel = {}; // v48 · P5: a feel belongs to one session
   state.moveFeel = {}; // v58: same — a feel belongs to one session
   state.rideFeel = null; // v61: same — the ride feel belongs to one session
-  state.armLoad = startArmLoad(loadLogs(), state.dayMode); // v55: default = last used, else 1 kg (v74.2: wrist day curl = 1 kg)
+  // v78: a curl the plan writes at 1 kg opens its chip at 1 kg, whatever was used last.
+  const curlReps = startWorkoutNow?.paths?.optional?.find((ex) => ex.name === 'Hammer curl')?.reps;
+  state.armLoad = startArmLoad(loadLogs(), state.dayMode, curlReps); // v55: default = last used, else 1 kg (v74.2: wrist day curl = 1 kg)
   state.armLoadMax = { ...state.armLoad }; // v55 · fix r1: starts equal, then only climbs
   state.setsDoneFor = {}; // v54: sets-done belongs to one session, same as armFeel
   state.stretchTicks = {}; // v48 · P7: ticks belong to one session

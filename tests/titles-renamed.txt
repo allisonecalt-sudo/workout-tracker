@@ -104,3 +104,6 @@ v73 - the version › package.json appVersion (the one source) is v76 => v73 - t
 v73 — Round 3 Week 1 is the written plan › Weeks 2+ are not written: Round 3 Week 2 repeats Week 1 (she decides each week) => v73 — Round 3 Week 1 is the written plan › Week 1 stays as written; Round 3 Week 2 is its own row (v77) and Week 3 repeats it (she decides each week)
 v73 - the version › package.json appVersion (the one source) is v77 => v73 - the version › package.json appVersion (the one source) is v77.1
 v77.1 — Skip cardio today is hidden on Workout C only › Week 2 A and B keep "Skip cardio today" => v77.1 — Skip cardio today is hidden on Workout C only › Week 2 A keeps "Skip cardio today"
+v73 - the version › package.json appVersion (the one source) is v77.1 => v73 - the version › package.json appVersion (the one source) is v78
+PROGRAM — shape › has exactly 22 weeks (the Settings "Program weeks" number) => PROGRAM — shape › has exactly 23 weeks (the Settings "Program weeks" number)
+multi-week: Settings About shows Program weeks count (22) — pre-launch, unchanged => multi-week: Settings About shows Program weeks count (23) — pre-launch, unchanged

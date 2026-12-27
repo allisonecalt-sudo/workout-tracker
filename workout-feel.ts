@@ -288,9 +288,15 @@ export function defaultArmLoad(logs: LogEntry[]): ArmLoadState {
 }
 
 /** v74.2: the chips a session OPENS on. She picks by pain, so on a WRIST day the optional Hammer curl
- * starts at 1 kg (next to "go lighter") even when 2 kg was last used; every other day = last used. */
-export function startArmLoad(logs: LogEntry[], dayMode: string | null): ArmLoadState {
+ * starts at 1 kg (next to "go lighter") even when 2 kg was last used; every other day = last used.
+ * v78 (Dec 27 2026): the same when the plan itself writes the curl at 1 kg (Round 4's lighter start),
+ * so the chip and the card never disagree. `curlReps` = today's Hammer curl reps line. */
+export function startArmLoad(
+  logs: LogEntry[],
+  dayMode: string | null,
+  curlReps = ''
+): ArmLoadState {
   const load = defaultArmLoad(logs);
-  if (dayMode === 'wrist') load.curl = '1kg';
+  if (dayMode === 'wrist' || /\b1 kg\b/.test(curlReps)) load.curl = '1kg';
   return load;
 }

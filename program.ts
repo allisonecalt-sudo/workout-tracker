@@ -170,6 +170,9 @@ export type WeekPlan = {
   // exactly as they always did ("N of 4", D shown). A later week with no row of its own repeats the
   // highest earlier row (planForWeekKey), so it carries the flag along (`weekCountsOutOf3`).
   cIsRide?: true;
+  // v78 (Dec 27 2026): the week counts out of 3 with no D although C is a strength day again (Round 4:
+  // no long elliptical day, her knees). Same effect as `cIsRide` on the count, nothing else.
+  noD?: true;
   workouts: Record<WorkoutId, Workout>;
 };
 
@@ -2967,6 +2970,108 @@ PROGRAM.push({
   },
 });
 
+// v78 (Dec 27 2026) — Round 4, Week 1: coming back after about 4 weeks off, on the lighter side.
+// WHAT: the Round 3 moves, all three paths (38 / 48 / 60) on A, B and C, 2 rounds. Lighter = the LOW end of
+// every rep range, 1 kg curls, 2 kg hinge / rows / press, no weight on the squat. The elliptical starts
+// every workout, 10 / 12 / 15 min; there is no long ride. C = hips + core instead of the elliptical day.
+// Split squat sits last in B and C, so only the 60 path has it (the hardest one on the knees).
+// WHY: her words, Sun Dec 27 2026: "This is obviously a new round" · "I'm convinced that the elliptical was
+// hurting my knees a little ... I think it's like the 45-minute stretches. Like I could still do the
+// 15-minute" · "make all the paths" · "just start on the lighter side of things" · "do add in elliptical".
+// Next: she has 1-4 kg now; 3 kg (hinge and row first) waits until 2 kg feels easy. Weeks 2+ are hers to
+// decide the week before; until then the app repeats this week.
+// Every move name is Round 3's (voice notes, detail cards, slugs).
+export const R4_RIDE_NOTE =
+  'Ride first. Easy for the first 2–3 min, then a pace where you can talk in short sentences. Stays 10 / 12 / 15 min, no long rides for now. Knee hurts? Stop, or switch to the walk.';
+const R4_RIDE: Exercise = { name: 'Outdoor walk', reps: '12 min', notes: R4_RIDE_NOTE };
+const R4_CHAIR_SQUAT: Exercise = {
+  ...R3_CHAIR_SQUAT,
+  reps: '10 · sit back to a chair · no weight',
+  notes:
+    'Sit back to a chair and stand up. Knees over the toes, not past. No weight this week. ' +
+    R3_STRENGTH_NOTE,
+};
+const R4_BAND_ROW: Exercise = { ...R3_BAND_ROW, reps: '10 · thumbs up' };
+const R4_INCLINE_PUSHUP: Exercise = {
+  ...R3_INCLINE_PUSHUP,
+  reps: '8 · hands on a counter, on fists',
+};
+const R4_DEAD_BUG: Exercise = { ...R3_DEAD_BUG, reps: '6 each side' };
+const R4_GLUTE_BRIDGES: Exercise = { ...R3_GLUTE_BRIDGES, reps: '12 reps · 2-sec hold at top' };
+const R4_PULL_APART: Exercise = { ...R3_PULL_APART, reps: '12' };
+const R4_HINGE: Exercise = { ...R3_HINGE, reps: '10 · holding 2 kg' };
+const R4_DB_ROW: Exercise = { ...R3_DB_ROW, reps: '10 each side · 2 kg · other hand on a chair' };
+const R4_IWYT: Exercise = { ...R3_IWYT, reps: '6 each letter (I, W, Y, T)' };
+const R4_FLOOR_PRESS: Exercise = { ...R3_FLOOR_PRESS, reps: '10 · 2 kg · thumbs facing in' };
+const R4_BIRD_DOG: Exercise = { ...R3_BIRD_DOG, reps: '6 each side · 3-sec hold' };
+const R4_SPLIT_SQUAT: Exercise = {
+  ...R3_SPLIT_SQUAT,
+  reps: '8 each side · shallow, hold a chair',
+};
+const R4_HAMMER_CURL: Exercise = { ...R3_HAMMER_CURL, reps: '10 · 1 kg · thumbs up' };
+const R4_CLAMSHELLS: Exercise = {
+  ...R3_CLAMSHELLS,
+  reps: '10 each side · band',
+  notes: (R3_CLAMSHELLS.notes ?? '').replace(
+    '<strong>12 each side</strong>',
+    '<strong>10 each side</strong>'
+  ),
+};
+const R4_SIDE_PLANK: Exercise = {
+  ...R3_EXISTING('Side plank on knees', {}),
+  reps: '2 × 15 sec · left side, then right',
+  durationSec: 15,
+};
+const R4_DESCRIPTION = (what: string): string =>
+  `${what} · pick your path (38 / 48 / 60 min) · 2 rounds · ~48 min`;
+
+PROGRAM.push({
+  round: 4,
+  weekNum: 1,
+  startsOn: '2026-12-27',
+  label: 'Round 4 — Week 1 · coming back, on the lighter side',
+  noD: true,
+  workouts: {
+    A: {
+      id: 'A',
+      name: 'Lower + Pull + Push',
+      description: R4_DESCRIPTION('Chair squat, rows, push-up, dead bug, bridges, pull-apart'),
+      warmup: [R4_RIDE, R3_PRIMER],
+      main: [
+        R4_CHAIR_SQUAT,
+        R4_BAND_ROW,
+        R4_INCLINE_PUSHUP,
+        R4_DEAD_BUG,
+        R4_GLUTE_BRIDGES,
+        R4_PULL_APART,
+      ],
+      cooldown: R3_COOLDOWN,
+      rounds: 2,
+      paths: { rideMin: R3_RIDE_MIN, optional: [R4_HAMMER_CURL] },
+    },
+    B: {
+      id: 'B',
+      name: 'Hinge + Pull + Push',
+      description: R4_DESCRIPTION('Hip hinge, rows, IWYT, floor press, bird dog, split squat'),
+      warmup: [R4_RIDE, R3_PRIMER],
+      main: [R4_HINGE, R4_DB_ROW, R4_IWYT, R4_FLOOR_PRESS, R4_BIRD_DOG, R4_SPLIT_SQUAT],
+      cooldown: R3_COOLDOWN,
+      rounds: 2,
+      paths: { rideMin: R3_RIDE_MIN, optional: [R4_HAMMER_CURL] },
+    },
+    C: {
+      id: 'C',
+      name: 'Hips + Core',
+      description: R4_DESCRIPTION('Clamshells, pull-apart, side plank, floor press, split squat'),
+      warmup: [R4_RIDE, R3_PRIMER],
+      main: [R4_CLAMSHELLS, R4_PULL_APART, R4_SIDE_PLANK, R4_FLOOR_PRESS, R4_SPLIT_SQUAT],
+      cooldown: R3_COOLDOWN,
+      rounds: 2,
+      paths: { rideMin: R3_RIDE_MIN },
+    },
+  },
+});
+
 // --- Resolvers -----------------------------------------------------------
 //
 // These two resolvers are the CALENDAR lookup: a date in, the plan row whose
@@ -3306,6 +3411,8 @@ export const ROUNDS: { num: number; start: string }[] = [
   // v73 (Nov 11 2026): Round 3 starts Sunday Nov 15 by her call (the new A/B/C);
   // R2 Week 8/9 stay as they are and whatever is open closes by round_ended.
   { num: 3, start: '2026-11-15' },
+  // v78 (Dec 27 2026): "This is obviously a new round" - back after about 4 weeks off.
+  { num: 4, start: '2026-12-27' },
 ];
 
 /** TEST-ONLY seed (v62.1; app.ts calls it only under automation, from its __wt
@@ -3392,9 +3499,10 @@ export function injectMarkerProgramWeek(
 }
 
 /** v77: does this week count out of 3 (A, B, C) with no D? True when its plan row carries `cIsRide`
- * (Round 3 Week 2 and any later week that repeats it). Every older week is false: it reads as before. */
+ * (Round 3 Week 2 and any later week that repeats it) or `noD` (v78, Round 4). Every older week is false: it reads as before. */
 export function weekCountsOutOf3(key: WeekKey): boolean {
-  return planForWeekKey(key).plan.cIsRide === true;
+  const { plan } = planForWeekKey(key);
+  return plan.cIsRide === true || plan.noD === true;
 }
 
 /** The line Home shows when a round has no plan rows (see planForWeekKey). */
