@@ -105,7 +105,13 @@ test.describe('PROGRAM — names resolve where the app looks them up', () => {
   // exceptions. If a future move legitimately has none (it would fall to the
   // how-to/guide fallback), list it HERE with a one-line reason; never loosen
   // the assertion.
-  const NAMES_WITHOUT_DETAIL: Record<string, string> = {};
+  const COOLDOWN_ONLY = 'cool-down list only (v80): the row shows its cue, never a card';
+  const NAMES_WITHOUT_DETAIL: Record<string, string> = {
+    'Quad stretch — right': COOLDOWN_ONLY,
+    'Quad stretch — left': COOLDOWN_ONLY,
+    'Calf stretch, knee bent — right': COOLDOWN_ONLY,
+    'Calf stretch, knee bent — left': COOLDOWN_ONLY,
+  };
 
   test('every exercise name in every row has an EXERCISE_DETAIL entry', () => {
     const missing = new Set<string>();

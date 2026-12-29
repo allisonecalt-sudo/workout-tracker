@@ -27,6 +27,7 @@ import {
   type Workout,
 } from './program.js';
 import type { DayMode, LogEntry, RestDay } from './types.js';
+import { guidedSeriesFor } from './guided-series.js';
 
 export type { DayMode };
 export type SwapMode = 'back' | 'knee' | 'wrist';
@@ -336,9 +337,11 @@ export function halveReps(reps: string): string {
     /(\d+)–(\d+) (s|sec)\b|(\d+) sec\b/g,
     (_m, lo: string, hi: string, unit: string, single: string | undefined) => {
       sawSeconds = true;
-      return single !== undefined
-        ? `${nearest5(Number(single) * 0.5)}–${nearest5(Number(single) * 0.75)} sec`
-        : `${nearest5((Number(lo) * 2) / 3)}–${nearest5(Number(hi) * 0.6)} ${unit}`;
+      if (single !== undefined) {
+        const [low, high] = [nearest5(Number(single) * 0.5), nearest5(Number(single) * 0.75)];
+        return low === high ? `${low} sec` : `${low}–${high} sec`; // 15 sec -> "10 sec", not "10–10"
+      }
+      return `${nearest5((Number(lo) * 2) / 3)}–${nearest5(Number(hi) * 0.6)} ${unit}`;
     }
   );
   if (sawSeconds) return withSeconds;
@@ -354,6 +357,9 @@ export function halveReps(reps: string): string {
 
 /** One strength move on a swap day: the reps line is the lower half; a timer follows its new top. */
 function halveExercise(ex: Exercise): Exercise {
+  // v80: a guided series is its own clock (both sides, every move said out loud): it is never cut in half.
+  // She rests through the moves that bother her.
+  if (guidedSeriesFor(ex.name)) return ex;
   const next: Exercise = ex.reps === undefined ? { ...ex } : { ...ex, reps: halveReps(ex.reps) };
   if (ex.isTimed && ex.durationSec) next.durationSec = nearest5(ex.durationSec * 0.75);
   return next;
@@ -370,7 +376,8 @@ export function applyDayMode(w: Workout, mode: DayMode | null): Workout {
   // v74.3: on a swap day every main move (swapped or kept) shows the lower half of its range. The ride,
   // the primer and the cool-down are not in `main`, so they stay as they are; an EASY day keeps its reps.
   const swapMain = (list: Exercise[]): Exercise[] =>
-    list.map((ex) => {
+    list.map((written) => {
+      const ex = written.oneSetReps ? { ...written, reps: written.oneSetReps } : written;
       const out = table[ex.name]?.(ex, w) ?? ex;
       return isSwapMode(mode) ? halveExercise(out) : out;
     });

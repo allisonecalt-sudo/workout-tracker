@@ -69,5 +69,12 @@ export function workoutForPath(w: Workout, path: PathId | null): Workout {
       ex.name === 'Outdoor walk' ? { ...ex, reps: `${rideMin} min` } : ex
     ),
     main,
+    cooldown: repeatStretches(w.cooldown, spec.stretchSets?.[p] ?? 1),
   };
+}
+
+/** v80: the `repeats` stretches, `sets` times each ("3 × 30 sec"). Once = the very same list. */
+function repeatStretches(cooldown: Exercise[], sets: number): Exercise[] {
+  if (sets <= 1) return cooldown;
+  return cooldown.map((ex) => (ex.repeats ? { ...ex, reps: `${sets} × ${ex.reps ?? ''}` } : ex));
 }

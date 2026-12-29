@@ -24,7 +24,7 @@
 import { state, getRestSec, getPreCountSec } from './state.js';
 import { ui } from './ui.js';
 import { requestRender } from './bus.js';
-import { playCountBeep, playGoBeep, playFinishBeep } from './audio.js';
+import { playCountBeep, playGoBeep, playFinishBeep, stopCue } from './audio.js';
 import { acquireWalkWakeLock, activeWalkStart, workoutWalkStart } from './walk.js';
 import type { TimerKind } from './types.js';
 
@@ -65,17 +65,25 @@ export function stopTimer(): void {
   ui.activeTimer = null;
   state.timerSeconds = 0;
   state.preCountdown = 0;
+  stopCue(); // v80: a spoken move never outlives its timer
   releaseTimerWakeLock();
   ui.timerPipOpen = false; // v53: the pip's sheet never outlives the timer it belongs to
 }
 
-export function startTimerCore(kind: TimerKind, seconds: number, onComplete: () => void): void {
+/** `onSecond` (v80): called with the seconds left each time that number changes, starting with `seconds`. */
+export function startTimerCore(
+  kind: TimerKind,
+  seconds: number,
+  onComplete: () => void,
+  onSecond?: (remainSec: number) => void
+): void {
   stopTimer();
   ui.activeTimer = {
     kind,
     endsAt: Date.now() + seconds * 1000,
     onComplete,
     lastSecRendered: seconds + 1, // force first render
+    ...(onSecond ? { onSecond } : {}),
   };
   if (kind === 'pre-countdown') {
     state.preCountdown = seconds;
@@ -111,6 +119,7 @@ function timerLoop(): void {
     if (remainSec > 0 && remainSec <= COUNT_BEEP_FROM_SEC) {
       playCountBeep();
     }
+    if (remainSec > 0) ui.activeTimer.onSecond?.(remainSec);
     requestRender();
   }
 
@@ -189,6 +198,7 @@ export function togglePause(): void {
       cancelAnimationFrame(ui.rafHandle);
     }
     ui.rafHandle = null;
+    stopCue();
     requestRender();
     return;
   }

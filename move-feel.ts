@@ -123,6 +123,9 @@ function moveKindAndQty(ex: MoveFeelExercise): { kind: SteppedMoveKind; qty?: nu
     return mins !== null ? { kind: 'minutes', qty: mins } : { kind: 'reps' };
   }
   if (ex.isTimed && typeof ex.durationSec === 'number') {
+    // v80: a guided series is minutes ("8 min"), not a 490 s hold
+    const mins = ex.durationSec >= 60 ? ridingMinutes(ex.reps) : null;
+    if (mins !== null) return { kind: 'minutes', qty: mins };
     return { kind: 'seconds', qty: ex.durationSec };
   }
   return { kind: 'reps' };

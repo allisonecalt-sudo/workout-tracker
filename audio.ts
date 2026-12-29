@@ -75,6 +75,26 @@ export function playFinishBeep(): void {
   setTimeout(() => playBeep(880, 350), 180);
 }
 
+// ---------- the guided series' spoken moves (v80, Dec 29 2026) ----------
+// One short clip at a time, started by the timer. Follows the beeps setting (sound off = silent; the move is
+// also written on the screen).
+let cueAudio: HTMLAudioElement | null = null;
+
+export function stopCue(): void {
+  cueAudio?.pause();
+  cueAudio = null;
+}
+
+export function playCue(src: string): void {
+  stopCue();
+  if (!getBeepsEnabled() || typeof Audio === 'undefined') return;
+  stopVoiceNote(); // never two voices at once
+  cueAudio = new Audio(src);
+  void cueAudio.play().catch(() => {
+    /* no file / autoplay policy: the screen still shows the move */
+  });
+}
+
 // ---------- per-exercise voice note (Allison Jul 9 2026) ----------
 
 export function stopVoiceNote(): void {

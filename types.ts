@@ -206,6 +206,7 @@ export type TimerHandle = {
   endsAt: number;
   onComplete: () => void;
   lastSecRendered: number;
+  onSecond?: (remainSec: number) => void; // v80: the guided series says its moves
 };
 
 export type WorkoutWalkResult = {

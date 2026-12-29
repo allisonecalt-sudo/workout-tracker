@@ -70,6 +70,12 @@ export type Exercise = {
   // page, e.g. "Swapped for your wrist today: Wall push-up on forearms instead of Incline push-up on
   // fists". Display only; set by day-mode.ts, never written in PROGRAM.
   swap?: string;
+  // v80 (Dec 29 2026): the reps line of ONE set, for a move written "2 sets · ..." in a 1-round workout. A
+  // sore / easy day shows this instead (day-mode.ts), so it stays one set, as it was when that day cut
+  // 2 rounds to 1.
+  oneSetReps?: string;
+  // v80: a cool-down stretch that is done more than once on the longer paths (`paths.stretchSets`).
+  repeats?: boolean;
   // v48 (Sep 24 2026): the ONE line that belongs on the card face mid-set — the
   // safety rule, not the whole cue. Falls back to SAFETY_LINE by name. The full
   // `notes` moves behind a closed "Cue ▸" (47-70 words on the face, mid-set, on 7
@@ -115,6 +121,9 @@ export type Workout = {
     // v77 (Nov 22 2026): the path a no-tap Start means for THIS workout. Absent = the global 48
     // (paths.ts DEFAULT_PATH). Workout C (the long ride) sets '60': her usual 45-min ride.
     defaultPath?: PathId;
+    // v80 (Dec 29 2026): how many times each `repeats` stretch in the cool-down is done on this path.
+    // Absent = once on every path.
+    stretchSets?: Record<PathId, number>;
   };
 };
 
@@ -2979,7 +2988,7 @@ PROGRAM.push({
 // hurting my knees a little ... I think it's like the 45-minute stretches. Like I could still do the
 // 15-minute" · "make all the paths" · "just start on the lighter side of things" · "do add in elliptical".
 // Next: she has 1-4 kg now; 3 kg (hinge and row first) waits until 2 kg feels easy. Weeks 2+ are hers to
-// decide the week before; until then the app repeats this week.
+// decide the week before; until then the app repeats this week. (v80, below, changed C and the leg stretches.)
 // Every move name is Round 3's (voice notes, detail cards, slugs).
 export const R4_RIDE_NOTE =
   'Ride first. Easy for the first 2–3 min, then a pace where you can talk in short sentences. Stays 10 / 12 / 15 min, no long rides for now. Knee hurts? Stop, or switch to the walk.';
@@ -3009,19 +3018,83 @@ const R4_SPLIT_SQUAT: Exercise = {
   reps: '8 each side · shallow, hold a chair',
 };
 const R4_HAMMER_CURL: Exercise = { ...R3_HAMMER_CURL, reps: '10 · 1 kg · thumbs up' };
-const R4_CLAMSHELLS: Exercise = {
-  ...R3_CLAMSHELLS,
-  reps: '10 each side · band',
-  notes: (R3_CLAMSHELLS.notes ?? '').replace(
-    '<strong>12 each side</strong>',
-    '<strong>10 each side</strong>'
-  ),
+// v80 (Dec 29 2026) — her PT's homework from Dec 28 goes into the week. WHAT:
+//  - Workout C opens with the hip video as ONE guided 8-minute step (guided-series.ts). It takes the
+//    clamshells' place (they are its first move). C is 1 round, so the series runs once with both sides
+//    inside it; C's other moves carry their two sets on one page instead of coming round twice.
+//  - The leg stretches: 30 s each, plus the quad stretch and the bent-knee calf stretch, and the straight-knee
+//    calf stretch is back. Once in A and B. In C 1 / 2 / 3 times on 38 / 48 / 60 (her sheet says 3 x 30 s).
+//    Upper body, neck, wrists, both knees and chin tucks are as they were.
+// WHY: her words, Tue Dec 29 2026: "those are the leg stretches she wants" · "upper body the smae" ·
+// "hink abotu my exercise app and update accordingly". Round 3 and earlier keep the old list (history).
+const R4_HIP_SERIES: Exercise = {
+  name: 'Side-lying hip series', // = guided-series.ts HIP_SERIES_NAME (this module imports no values)
+  reps: '8 min · 8 moves, 30 s each side',
+  notes:
+    'Lie on your side, knees bent, head down on your arm or a pillow (not propped on your hand). The top leg does the work. The timer says each move out loud and moves on by itself; half way it tells you to roll over. A move bothers you? Rest through it and join at the next one. A little pain is OK. Above your usual, hold. Sharp, climbing, or still there tomorrow, step back.',
+  durationSec: 490, // 8 x 30 + 10 to roll over + 8 x 30; tests/round4.test.ts holds it to seriesTotalSec()
+  isTimed: true,
 };
-const R4_SIDE_PLANK: Exercise = {
+const R4C_PULL_APART: Exercise = { ...R4_PULL_APART, reps: '2 sets · 12', oneSetReps: '12' };
+const R4C_FLOOR_PRESS: Exercise = {
+  ...R4_FLOOR_PRESS,
+  reps: '2 sets · 10 · 2 kg · thumbs facing in',
+  oneSetReps: '10 · 2 kg · thumbs facing in',
+};
+const R4C_SPLIT_SQUAT: Exercise = {
+  ...R4_SPLIT_SQUAT,
+  reps: '2 sets · 8 each side · shallow, hold a chair',
+  oneSetReps: '8 each side · shallow, hold a chair',
+};
+const R4C_SIDE_PLANK: Exercise = {
   ...R3_EXISTING('Side plank on knees', {}),
-  reps: '2 × 15 sec · left side, then right',
+  reps: '4 × 15 sec · left, right, left, right',
+  oneSetReps: '2 × 15 sec · left side, then right',
   durationSec: 15,
 };
+const legStretch = (name: string, notes: string): Exercise => ({
+  name,
+  reps: '30 sec',
+  notes,
+  durationSec: 30,
+  isTimed: true,
+  repeats: true,
+});
+const bothLegs = (stem: string, notes: string): Exercise[] => [
+  legStretch(`${stem} — right`, notes),
+  legStretch(`${stem} — left`, notes),
+];
+const HIP_FLEXOR_CUE =
+  'On the edge of the bed: pull one knee to your chest and let the other leg hang off. The hanging leg is the stretch (front of the hip). Or kneel on one knee facing a wall, hands on the wall or your pelvis, pelvis straight, and lean forward a little.';
+const R4_LEG_STRETCHES: Exercise[] = [
+  ...bothLegs(
+    'Leg cross',
+    'Lying on your back, one ankle on the opposite knee (figure-4). Gentle hold.'
+  ),
+  ...bothLegs(
+    'Leg up in air',
+    'Lying on your back, one leg straight up toward the ceiling (back of the thigh). Strap or hands behind the thigh.'
+  ),
+  legStretch('Hip flexor — right knee in, left leg dangles', HIP_FLEXOR_CUE),
+  legStretch('Hip flexor — left knee in, right leg dangles', HIP_FLEXOR_CUE),
+  ...bothLegs(
+    'Quad stretch',
+    'Standing, one hand on a wall. Bend one knee and bring the heel toward your buttock (front of the thigh). Or lying on your stomach, bend the knee the same way.'
+  ),
+  ...bothLegs(
+    'Calf stretch on wall',
+    'Lean into the wall. Back leg straight, heel on the floor and turned out slightly. Forearms on the wall if the wrist complains.'
+  ),
+  ...bothLegs(
+    'Calf stretch, knee bent',
+    'Same wall, foot a little closer. Both knees bent, back heel on the floor. You feel it lower down the calf.'
+  ),
+];
+const R4_IS_LEG_STRETCH = /^(Leg cross|Leg up in air|Hip flexor) — /;
+// Round 3's list with its leg stretches swapped, in place, for the new set (before the wrists).
+const R4_COOLDOWN: Exercise[] = R3_COOLDOWN.filter(
+  (ex) => !R4_IS_LEG_STRETCH.test(ex.name)
+).flatMap((ex) => (ex.name === 'Both knees to chest' ? [...R4_LEG_STRETCHES, ex] : [ex]));
 const R4_DESCRIPTION = (what: string): string =>
   `${what} · pick your path (38 / 48 / 60 min) · 2 rounds · ~48 min`;
 
@@ -3045,7 +3118,7 @@ PROGRAM.push({
         R4_GLUTE_BRIDGES,
         R4_PULL_APART,
       ],
-      cooldown: R3_COOLDOWN,
+      cooldown: R4_COOLDOWN,
       rounds: 2,
       paths: { rideMin: R3_RIDE_MIN, optional: [R4_HAMMER_CURL] },
     },
@@ -3055,19 +3128,20 @@ PROGRAM.push({
       description: R4_DESCRIPTION('Hip hinge, rows, IWYT, floor press, bird dog, split squat'),
       warmup: [R4_RIDE, R3_PRIMER],
       main: [R4_HINGE, R4_DB_ROW, R4_IWYT, R4_FLOOR_PRESS, R4_BIRD_DOG, R4_SPLIT_SQUAT],
-      cooldown: R3_COOLDOWN,
+      cooldown: R4_COOLDOWN,
       rounds: 2,
       paths: { rideMin: R3_RIDE_MIN, optional: [R4_HAMMER_CURL] },
     },
     C: {
       id: 'C',
       name: 'Hips + Core',
-      description: R4_DESCRIPTION('Clamshells, pull-apart, side plank, floor press, split squat'),
+      description:
+        'Hip series, pull-apart, side plank, floor press, split squat · pick your path (38 / 48 / 60 min) · 1 round · ~48 min',
       warmup: [R4_RIDE, R3_PRIMER],
-      main: [R4_CLAMSHELLS, R4_PULL_APART, R4_SIDE_PLANK, R4_FLOOR_PRESS, R4_SPLIT_SQUAT],
-      cooldown: R3_COOLDOWN,
-      rounds: 2,
-      paths: { rideMin: R3_RIDE_MIN },
+      main: [R4_HIP_SERIES, R4C_PULL_APART, R4C_SIDE_PLANK, R4C_FLOOR_PRESS, R4C_SPLIT_SQUAT],
+      cooldown: R4_COOLDOWN,
+      rounds: 1,
+      paths: { rideMin: R3_RIDE_MIN, stretchSets: { '38': 1, '48': 2, '60': 3 } },
     },
   },
 });
@@ -3250,6 +3324,10 @@ export const EXERCISE_GUIDE: Record<string, { howTo: string }> = {
     howTo:
       'Stand with your back flat against a wall. Slide down until your knees are between 90° and 120° (steeper = harder, shallower = easier — pick what feels safe today). Knees should NOT go past your toes. Hands rest on thighs or hang loose at sides — no pushing on the wall. Breathe normally. Common mistake: holding your breath. Stay relaxed in the upper body. This is your weekly progress benchmark — track the time held.',
   },
+  'Side-lying hip series': {
+    howTo:
+      'Lie on your side, knees bent, hips stacked, head down on your arm or a pillow. The top leg does the work: clamshell, clamshell with the feet apart, toe taps behind, straight leg turning up and down, straight leg back, small circles in front, then roll toward the floor for knee lifts and a hold. 30 seconds each, no rest between them. Roll over and do the same eight on the other side.',
+  },
   'Side-lying clamshells': {
     howTo:
       "Lie on your SIDE, knees bent ~90°, hips and shoulders stacked vertically (don't roll back). Head rests directly on the mat or on a thin pillow — DO NOT prop up on your forearm. Bottom arm extends along the floor under your head, relaxed. Keep feet together. Open the TOP knee like a clam shell while keeping the bottom knee on the mat — only lift to comfortable range. Lower with control. Inhale up, exhale down. Common mistake: hips rolling backward as the knee opens — keep them stacked.",
@@ -3393,6 +3471,8 @@ export const SAFETY_LINE: Record<string, string> = {
   'Wall lean (wrist on-ramp)':
     'A little pain is fine — back off if it is sharp, climbing, or still there tomorrow.',
   'Side-lying clamshells': 'Hips rolling back? Band lower, or off.',
+  'Side-lying hip series':
+    'Head down on your arm, not propped on your hand. Hips stacked, no rolling back.',
   'Standing calf raises': 'Fingertips on the wall for balance only.',
   'Bodyweight squats': 'Wall behind the shoulders if wobbly.',
 };

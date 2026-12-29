@@ -1607,6 +1607,41 @@ export const EXERCISE_DETAIL: Record<string, ExerciseDetail> = {
       },
     ],
   },
+  // v80 (Dec 29 2026): the 8-move series, from the video her PT sent (guided-series.ts holds the moves).
+  'Side-lying hip series': {
+    exercise: 'Side-lying hip series',
+    voiceSrc: './assets/voice/side-lying-hip-series.mp3',
+    voiceScript:
+      "Side-lying hip series. Eight small moves on your side, thirty seconds each, then the same eight on the other side. Lie on your side with your knees bent and your hips stacked. Put your head down on your arm or a pillow, not propped on your hand. The top leg does all the work. One, open and close the top knee, feet together. Two, the same, with the top foot held an inch above the other. Three, keep the knee still and tap your toe behind you. Four, straighten the leg and turn the toes up and down. Five, take the straight leg back, hips still. Six, bring it a little in front and make small circles. Seven, roll toward the floor, rest the top foot on the back of the other leg, and lift the knee. Eight, stay there with the foot lifted, and hold. I'll say each move when it starts, and tell you when to roll over. If a move bothers you, rest through it and join at the next one.",
+    muscles: ['glutes', 'hips'],
+    muscleLabel: 'Side and back of the hip',
+    steps: [
+      'Lie on your side, knees bent, hips stacked, head down on your arm or a pillow.',
+      'Start the timer. It says each move and moves on by itself, 30 seconds each.',
+      'The first three moves are with a bent knee, the next three with a straight leg.',
+      'For the last two, roll your body toward the floor with the top foot at the back of the other leg.',
+      'Half way it tells you to roll over. Same eight moves on the other side.',
+    ],
+    dos: [
+      'Keep your hips still; only the top leg moves.',
+      'Small and slow is fine.',
+      'Rest through a move that bothers you and join at the next one.',
+    ],
+    donts: [
+      "Don't prop your head on your hand; it loads the wrist and the neck.",
+      "Don't roll backward to lift higher.",
+    ],
+    mistakes: [
+      {
+        mistake: 'Hips roll backward as the leg lifts.',
+        fix: 'Lift less, and keep one hip right above the other.',
+      },
+      {
+        mistake: 'The low back arches when the straight leg goes back.',
+        fix: 'Take the leg back only as far as your back stays still.',
+      },
+    ],
+  },
   'Side-lying clamshells': {
     exercise: 'Side-lying clamshells',
     voiceSrc: './assets/voice/side-lying-clamshells.mp3',

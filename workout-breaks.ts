@@ -11,6 +11,7 @@
 import { state, getRestSec } from './state.js';
 import type { Exercise, Workout } from './program.js';
 import { escapeHtml } from './format.js';
+import { setsPrescribed } from './hold-sets.js';
 import { renderActionBar } from './action-bar.js';
 import { HOLD_TO_SKIP_MS } from './dom.js';
 import {
@@ -122,7 +123,8 @@ function stretchRowTime(g: StretchGroup): string {
   const first = g.items[0];
   const sec = first ? stretchHoldSec(first) : null;
   if (sec === null) return first?.reps ?? '';
-  return `~${sec} s${g.eachSide ? ' each side' : ''}`;
+  const sets = setsPrescribed(first?.reps); // v80: "3 × 30 sec" -> "~30 s × 3 each side"
+  return `~${sec} s${sets > 1 ? ` × ${sets}` : ''}${g.eachSide ? ' each side' : ''}`;
 }
 
 // Whole-list estimate in minutes: each side counts (7 pairs × 2 + 4 singles =
@@ -133,7 +135,7 @@ function stretchListMinutes(groups: StretchGroup[]): number {
   for (const g of groups) {
     const sides = g.eachSide ? 2 : 1;
     const each = g.items[0] ? (stretchHoldSec(g.items[0]) ?? 45) : 45;
-    sec += each * sides;
+    sec += each * sides * setsPrescribed(g.items[0]?.reps);
   }
   return Math.max(1, Math.floor(sec / 60));
 }
@@ -171,6 +173,13 @@ function renderStretchRow(g: StretchGroup): string {
       </li>`;
 }
 
+// v80 (Dec 29 2026): Round 4's leg stretches are 30 s and the rest 45 s, so "About 45 s each" would be wrong.
+function stretchSubtitle(w: Workout): string {
+  return (w.cooldown ?? []).some((s) => s.repeats)
+    ? 'The time is on each row — no timer, go by feel.'
+    : 'About 45 s each — no timer, go by feel.';
+}
+
 // v60 (Sep 28 2026) — F2: one tap, not eleven. The list stays (names + cues,
 // readable), but the only controls are a sage "Done stretching ✓" and a
 // quiet "Skip" — both just advance (advanceExercise() already treats the
@@ -196,7 +205,7 @@ export function renderCooldownList(w: Workout): string {
         ? 'Lite day — do the stretches you need, skip the rest. Done stretching whenever.'
         : /* v48 · P7: one honest line — the old "No timer" sat over "45 sec"
              on every row (DECISIONS §4). Her Jun 6 call: one list, no timer. */
-          'About 45 s each — no timer, go by feel.'
+          stretchSubtitle(w)
     }</p>
     <p class="stretch-progress" aria-live="polite">~${stretchListMinutes(groups)} min</p>
 

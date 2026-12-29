@@ -55,6 +55,7 @@ import { flattenSteps, nextUndoneStep, type WorkoutStep } from '../step-list.js'
 import { defaultPathFor, isRideDay } from '../paths.js';
 import { RIDE_NOTES, dayModeNote, pathInForce } from '../day-mode.js';
 import { setsPrescribed, holdSetsFace, formatHeldSeconds } from '../hold-sets.js';
+import { guidedSeriesFor, seriesPosition, seriesResumeSec } from '../guided-series.js';
 import { honestWallSitLogs } from '../viz.js';
 import { isMoveFeelValue, MOVE_FEEL_VALUES, slugFor } from '../move-feel.js';
 import { EXERCISE_DETAIL } from '../exercise-detail.js';
@@ -97,7 +98,7 @@ import {
   skipRest,
   startPreCountdown,
 } from '../timer.js';
-import { toggleVoiceNote as toggleVoiceNoteAudio, unlockAudio } from '../audio.js';
+import { playCue, toggleVoiceNote as toggleVoiceNoteAudio, unlockAudio } from '../audio.js';
 import {
   workoutWalkStart,
   startWorkoutWalk,
@@ -310,7 +311,7 @@ export function renderTimerPip(): string {
   const r = 40;
   const circumference = 2 * Math.PI * r;
   const offset = circumference * (1 - ratio);
-  const kindLabel = kind === 'lane' ? 'Ride' : 'Hold';
+  const kindLabel = kind === 'lane' ? 'Ride' : guidedSeriesFor(ex.name) ? 'Series' : 'Hold';
   const pip = `
     <button class="timer-pip" id="timer-pip" type="button" aria-label="${kindLabel} timer running, ${formatTimerDisplay(remaining)} left. Tap to pause or stop.">
       <svg class="timer-pip-ring" viewBox="0 0 96 96" aria-hidden="true">
@@ -398,6 +399,20 @@ function renderHoldTimerCard(ex: Exercise, showTempo: boolean): string {
         <div class="timer-done timer-held">${face.setsTotal} sets ✓ · ${formatHeldSeconds(face.sets)}</div>
         <button class="hold-redo-btn" id="hold-redo" type="button">↻ Redo set ${face.setsTotal}</button>`;
     }
+  } else if (held > 0 && guidedSeriesFor(ex.name)) {
+    // v80: the guided series. Stopped part-way = carry on from the move she was in; run to the end = done.
+    const total = ex.durationSec ?? 0;
+    const resume = seriesResumeSec(guidedSeriesFor(ex.name)!, held);
+    inner =
+      held >= total
+        ? `
+      <div class="timer-label">Done</div>
+      <div class="timer-done timer-held">✓ both sides</div>
+      <button class="hold-redo-btn" id="redo-timed" type="button">↻ Redo</button>`
+        : `
+      <div class="timer-label">Stopped</div>
+      <div class="timer-display timer-idle">${formatTimerDisplay(total - resume)}</div>
+      <button class="btn-large btn-primary" id="start-timed" type="button">Keep going</button>`;
   } else if (held > 0) {
     // "last time" = the most recent saved session with a real wall sit (logs
     // are newest-first; this session isn't saved yet). Omitted when none.
@@ -451,6 +466,34 @@ function dayModeLineHtml(): string {
   const cur = getCurrentWorkout();
   const note = dayModeNote(state.dayMode, cur !== null && isRideDay(cur));
   return note ? `<p class="day-mode-line" id="day-mode-line">${escapeHtml(note)}</p>` : '';
+}
+
+// v80 (Dec 29 2026): the guided hip series. Like the apartment strip below, a DISPLAY read off the one
+// countdown. While it runs it sits at the top of the page (she is lying on her side, phone on the floor);
+// before that it shows what it starts with and the whole list.
+function renderGuidedSeries(ex: Exercise): string {
+  const series = guidedSeriesFor(ex.name);
+  if (!series) return '';
+  const total = ex.durationSec ?? 0;
+  const running = state.timerSeconds > 0;
+  const elapsed = running ? total - state.timerSeconds : seriesResumeSec(series, heldOnThisStep());
+  const at = seriesPosition(series, elapsed);
+  const items = series.moves
+    .map(
+      (m, i) =>
+        `<li class="cardio-seg-item${i === at.move ? ' is-current' : ''}"><span class="cardio-seg-num" aria-hidden="true">${i + 1}</span><span class="cardio-seg-name">${escapeHtml(m.name)}</span></li>`
+    )
+    .join('');
+  return `
+    <div class="card cardio-routine guided-series" data-segment-index="${at.segment}">
+      <div class="cardio-seg-label">${running ? `Right now · ${at.side === 1 ? 'first' : 'second'} side` : 'Starts with'}</div>
+      <div class="cardio-seg-now">${escapeHtml(at.seg.name)}</div>
+      <p class="cardio-seg-cue">${escapeHtml(at.seg.cue)}</p>
+      ${running ? `<div class="cardio-seg-left">${at.leftSec} s left${at.next ? ` · next: ${escapeHtml(at.next)}` : ''}</div>` : ''}
+      <ol class="cardio-seg-list">${items}</ol>
+      <p class="cardio-seg-foot">30 seconds each. It says every move out loud and moves on by itself, then tells you to roll over.</p>
+    </div>
+  `;
 }
 
 // v73.1: an optional move ("Hammer curl (if time)") gets a "Skip - no time" button. Skipping is not a
@@ -590,6 +633,11 @@ export function renderWorkout(): string {
     (holdSets > 1
       ? (state.heldSetsFor[holdStepKey()] ?? []).length >= holdSets
       : heldOnThisStep() > 0);
+  // v80: a guided series stopped part-way: "Keep going" is the one sage until it has run to the end.
+  const seriesOpen = guidedSeriesFor(ex.name) !== null && heldOnThisStep() < (ex.durationSec ?? 0);
+  const seriesRunning = guidedSeriesFor(ex.name) !== null && state.timerSeconds > 0;
+  // Stopped part-way: the timer card goes first, so "Keep going" is not under the bottom bar.
+  const seriesStopped = seriesOpen && !seriesRunning && heldOnThisStep() > 0;
   const safety = ex.safety ?? SAFETY_LINE[ex.name];
   // v48 · P3: never on a lane — the apartment step isn't in PROGRAM, so it read
   // as "New tonight" every week (the elliptical has its own "First ride").
@@ -615,6 +663,8 @@ export function renderWorkout(): string {
 
   return `
     ${header}
+
+    ${seriesRunning ? renderGuidedSeries(ex) : seriesStopped ? holdTimer : ''}
 
     <div class="card">
       <div class="exercise-display">
@@ -643,7 +693,9 @@ export function renderWorkout(): string {
       </div>
     </div>
 
-    ${holdTimer}
+    ${seriesStopped ? '' : holdTimer}
+
+    ${seriesRunning ? '' : renderGuidedSeries(ex)}
 
     ${renderExerciseVisual(ex.name, isLaterRound())}
 
@@ -667,7 +719,10 @@ export function renderWorkout(): string {
       // v48: on a hold, Done stays quiet until the timer has run on this step
       // (the sage belongs to Start timer until then) — one sage per screen.
       // v48 · P3: the same for the apartment lane until its timer has run.
-      renderStepNav('Done · Next', (hold && !holdRan) || (indoorLane && !(laneRan && timerIdle)))
+      renderStepNav(
+        'Done · Next',
+        (hold && (!holdRan || seriesOpen)) || (indoorLane && !(laneRan && timerIdle))
+      )
     }
   `;
 }
@@ -2262,6 +2317,17 @@ function startTimedExercise(): void {
       if (already >= duration) recordHeld(holdStepKey(), already);
     }
   }
+  // v80: the guided series carries on from the move she stopped in, and says each move as it starts.
+  const series = guidedSeriesFor(exerciseName);
+  if (series) prior = seriesResumeSec(series, heldOnThisStep());
+  let spoken = -1;
+  const sayMove = (remainSec: number): void => {
+    if (!series) return;
+    const at = seriesPosition(series, duration - remainSec);
+    if (at.segment === spoken) return;
+    spoken = at.segment;
+    playCue(at.seg.voice);
+  };
   const go = (): void => {
     // v45: the hold clock starts on GO, not on the tap. It used to start
     // before the 3-2-1, so every completed wall sit logged target + 3 s
@@ -2277,26 +2343,31 @@ function startTimedExercise(): void {
       delete state.openSections[`${ELLIPTICAL_NAME}::setup`];
     }
     const stepKey = holdStepKey(); // v48: the done-face belongs to this step
-    startTimerCore('timed-exercise', duration - prior, () => {
-      if (!isIndoorLane(exerciseName)) {
-        // v60: a hold prescribed "N ×" (setsPrescribed > 1) records into
-        // heldSetsFor instead — one array entry per set, a redo replacing the
-        // last one. Every other hold (setsPrescribed <= 1) is untouched.
-        if (setsPrescribed(ex.reps) > 1) recordHeldSet(stepKey, duration);
-        else recordHeld(stepKey, duration); // v48 "✓ held 45 s"
-      }
-      holdRedoInProgress = false;
-      if (exerciseName === 'Wall sit') {
-        // v48 (Sep 24 2026): a hold that ran to the end held exactly its
-        // duration. Measuring the wall clock here logged 46+ when the frame
-        // fired late (phone asleep → the loop resumes minutes later), and the
-        // new "✓ held 45 s" face would repeat that number to her.
-        state.wallSitStartedAt = null;
-        clearHoldStart();
-        state.wallSitSec = Math.max(state.wallSitSec, duration);
-      }
-      requestRender();
-    });
+    startTimerCore(
+      'timed-exercise',
+      duration - prior,
+      () => {
+        if (!isIndoorLane(exerciseName)) {
+          // v60: a hold prescribed "N ×" (setsPrescribed > 1) records into
+          // heldSetsFor instead — one array entry per set, a redo replacing the
+          // last one. Every other hold (setsPrescribed <= 1) is untouched.
+          if (setsPrescribed(ex.reps) > 1) recordHeldSet(stepKey, duration);
+          else recordHeld(stepKey, duration); // v48 "✓ held 45 s"
+        }
+        holdRedoInProgress = false;
+        if (exerciseName === 'Wall sit') {
+          // v48 (Sep 24 2026): a hold that ran to the end held exactly its
+          // duration. Measuring the wall clock here logged 46+ when the frame
+          // fired late (phone asleep → the loop resumes minutes later), and the
+          // new "✓ held 45 s" face would repeat that number to her.
+          state.wallSitStartedAt = null;
+          clearHoldStart();
+          state.wallSitSec = Math.max(state.wallSitSec, duration);
+        }
+        requestRender();
+      },
+      sayMove
+    );
   };
   // v48 · P3 (Sep 24 2026) — decision Q8: no 3-2-1 before a 10-25 minute ride
   // ("the page jumps", walk §2). Holds keep it: it's what stops the +3 s wall

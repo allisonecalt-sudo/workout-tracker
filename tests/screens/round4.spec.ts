@@ -53,6 +53,96 @@ test.describe('v78 — Round 4 on the phone', () => {
     await page.screenshot({ path: 'test-results/r4-prelog-c.png' });
   });
 
+  test('v80: C runs the hip series as one timer that says each move, stops and carries on; the stretch list says 30 s x 2', async ({
+    page,
+  }) => {
+    // Every clip the page asks for, in order.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __clips: string[]; Audio: unknown };
+      w.__clips = [];
+      w.Audio = class {
+        paused = true;
+        constructor(src: string) {
+          w.__clips.push(src.split('/').pop()!);
+        }
+        addEventListener(): void {}
+        pause(): void {}
+        play(): Promise<void> {
+          return Promise.resolve();
+        }
+      };
+      // the test moves the clock itself: Date.now() + a jump
+      const real = Date.now.bind(Date);
+      const jump = window as unknown as { __jump: number };
+      jump.__jump = 0;
+      Date.now = () => real() + jump.__jump * 1000;
+    });
+    await page.goto('/');
+    const jump = (sec: number): Promise<void> =>
+      page.evaluate((s) => {
+        (window as unknown as { __jump: number }).__jump += s;
+      }, sec);
+    const clips = (): Promise<string[]> =>
+      page.evaluate(() => (window as unknown as { __clips: string[] }).__clips);
+
+    await page.locator('button.home-chip[data-workout="C"]').click();
+    await page.locator('#begin').click();
+    const hip = page.locator('.exercise-name', { hasText: 'Side-lying hip series' });
+    const go = page.locator('#ww-elliptical, #ride-numbers-skip, #next');
+    for (let i = 0; i < 8 && !(await hip.isVisible()); i++) await go.first().click();
+    await expect(page.locator('.exercise-name')).toHaveText('Side-lying hip series');
+    const strip = page.locator('.guided-series');
+    await expect(strip).toContainText('Starts with');
+    await expect(strip.locator('.cardio-seg-item')).toHaveCount(8);
+    await page.screenshot({ path: 'test-results/r4-hip-ready.png' });
+    await page.screenshot({ path: 'test-results/r4-hip-ready-full.png', fullPage: true });
+
+    await page.locator('#start-timed').click();
+    await jump(5); // the 3-2-1
+    await expect(strip).toContainText('Right now · first side');
+    await expect(strip.locator('.cardio-seg-now')).toHaveText('Clamshell');
+    await expect(strip).toBeInViewport({ ratio: 0.9 });
+    await jump(62);
+    await expect(strip.locator('.cardio-seg-now')).toHaveText('Toe taps behind');
+    await page.screenshot({ path: 'test-results/r4-hip-running.png' });
+    expect(await clips()).toEqual(['hip-series-1.mp3', 'hip-series-3.mp3']);
+
+    // Stop part-way: Keep going picks up at the start of that move.
+    await page.locator('#timer-pip').click();
+    await page.locator('#stop-timed').click();
+    await expect(page.locator('#start-timed')).toHaveText('Keep going');
+    await expect(page.locator('#start-timed')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.timer-idle')).toHaveText('7:10');
+    await page.screenshot({ path: 'test-results/r4-hip-stopped.png' });
+    await page.locator('#start-timed').click();
+    await jump(5);
+    await expect(strip).toContainText('Right now · first side');
+    await expect(strip.locator('.cardio-seg-now')).toHaveText('Toe taps behind');
+    await jump(182);
+    await expect(strip.locator('.cardio-seg-now')).toHaveText('Roll over');
+    await page.screenshot({ path: 'test-results/r4-hip-turn.png' });
+    await jump(12);
+    await expect(strip).toContainText('Right now · second side');
+    await jump(300);
+    await expect(page.locator('.timer-held')).toHaveText('✓ both sides');
+    await page.screenshot({ path: 'test-results/r4-hip-done.png' });
+
+    // On to the stretches: the 48 path does the leg ones twice.
+    for (let i = 0; i < 12; i++) {
+      if (await page.locator('.stretch-list').isVisible()) break;
+      await page.locator('#next').click();
+    }
+    const quad = page.locator('.stretch-row', { hasText: 'Quad stretch' });
+    await expect(quad.locator('.stretch-reps')).toHaveText('~30 s × 2 each side');
+    await expect(page.locator('.subtitle')).toHaveText(
+      'The time is on each row — no timer, go by feel.'
+    );
+    await expect(
+      page.locator('.stretch-row', { hasText: 'Doorway pec stretch' }).locator('.stretch-reps')
+    ).toHaveText('~45 s');
+    await page.screenshot({ path: 'test-results/r4-stretches.png', fullPage: true });
+  });
+
   test('v79: B offers 1-4 kg on hinge, row and press, and saves what she picked', async ({
     page,
   }) => {

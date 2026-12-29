@@ -78,6 +78,13 @@ export const EXERCISE_VISUALS: Record<string, ExerciseVisual> = {
     license: 'YouTube embed (ToS)',
     attribution: 'How To: Wall-Sit',
   },
+  // v80 (Dec 29 2026): the video her PT sent. It shows ONE side.
+  'Side-lying hip series': {
+    youtubeId: 'nNWTNTZahaE',
+    source: 'youtube-only',
+    license: 'YouTube embed (ToS)',
+    attribution: '4 minute hip exercise — MLH Physiotherapy & Sports Injury Clinic',
+  },
   'Side-lying clamshells': {
     youtubeId: '2c5xiz4q7ow',
     source: 'youtube-only',
