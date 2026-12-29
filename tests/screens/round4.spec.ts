@@ -57,6 +57,10 @@ test.describe('v78 — Round 4 on the phone', () => {
     await page.locator('button[data-workout="A"]').first().click();
     const sub = page.locator('.path-chip-sub');
     await expect(sub).toHaveText(['ride 10 · 4 moves', 'ride 12 · 5 moves', 'ride 15 · 6 moves+']);
+    // a right / left pair is named once
+    await expect(page.locator('#app')).toContainText(
+      'new tonight: quad stretch · calf stretch on wall · calf stretch, knee bent'
+    );
     await page.screenshot({ path: 'test-results/r4-prelog-a.png', fullPage: true });
     await page.goto('/');
     await page.locator('button.home-chip[data-workout="C"]').click();

@@ -407,8 +407,10 @@ export function tonightNames(
     for (const ex of w[p] ?? []) {
       // Terse: "prone row", not "prone row (bodyweight)" — the hero line stays
       // one line at phone width (the step itself keeps the full name).
+      // v81.1: a right / left pair is one name ("quad stretch"), as on the cool-down list.
       const name = displayName(ex)
         .replace(/\s*\([^)]*\)/g, '')
+        .replace(/ — (?:right|left)\b.*$/i, '')
         .toLowerCase();
       // v74: a move swapped in for a sore/sick day is not "new" or "again" - its own top line says why.
       if (!ex.swap && tonightKind(ex, id) === want && !out.includes(name)) out.push(name);
