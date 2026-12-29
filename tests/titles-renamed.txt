@@ -110,3 +110,5 @@ multi-week: Settings About shows Program weeks count (22) — pre-launch, unchan
 v73 - the version › package.json appVersion (the one source) is v78 => v73 - the version › package.json appVersion (the one source) is v79
 v73 — the load chip on the Round 3 arm moves › One-arm dumbbell row (B, 48 path) shows the 1 kg / 2 kg chips and saves the pick in arm_feel => v73 — the load chip on the Round 3 arm moves › One-arm dumbbell row (B, 48 path) shows the 1 / 2 / 3 / 4 kg chips and saves the pick in arm_feel
 v73 - the version › package.json appVersion (the one source) is v79 => v73 - the version › package.json appVersion (the one source) is v80
+v73 - the version › package.json appVersion (the one source) is v80 => v73 - the version › package.json appVersion (the one source) is v81
+v78 — Round 4 Week 1 is written › the moves on each path: 38 = 3, 48 = 4, 60 = all => v78 — Round 4 Week 1 is written › the moves on each path: A and B 4 / 5 / all (v81), C 3 / 4 / all

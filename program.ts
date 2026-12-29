@@ -124,6 +124,8 @@ export type Workout = {
     // v80 (Dec 29 2026): how many times each `repeats` stretch in the cool-down is done on this path.
     // Absent = once on every path.
     stretchSets?: Record<PathId, number>;
+    // v81 (Dec 29 2026): how many `main` moves each path shows, when it is not paths.ts PATH_MOVE_COUNT.
+    moves?: Record<PathId, number>;
   };
 };
 
@@ -2988,36 +2990,41 @@ PROGRAM.push({
 // hurting my knees a little ... I think it's like the 45-minute stretches. Like I could still do the
 // 15-minute" · "make all the paths" · "just start on the lighter side of things" · "do add in elliptical".
 // Next: she has 1-4 kg now; 3 kg (hinge and row first) waits until 2 kg feels easy. Weeks 2+ are hers to
-// decide the week before; until then the app repeats this week. (v80, below, changed C and the leg stretches.)
+// decide the week before; until then the app repeats this week. (v80, below, changed C and the leg stretches; v81 made A and B a little more.)
 // Every move name is Round 3's (voice notes, detail cards, slugs).
 export const R4_RIDE_NOTE =
   'Ride first. Easy for the first 2–3 min, then a pace where you can talk in short sentences. Stays 10 / 12 / 15 min, no long rides for now. Knee hurts? Stop, or switch to the walk.';
 const R4_RIDE: Exercise = { name: 'Outdoor walk', reps: '12 min', notes: R4_RIDE_NOTE };
+// v81 (Dec 29 2026) - A LITTLE MORE in A and B. Her words, Tue Dec 29, after Sunday's A on the 48 path: "i
+// think the workouts can be alittle more on sunday when i worke dotu was too fast" (= over too soon) -> "ok so
+// get it up to date". One more move on 38 and 48 (`R4_MOVES`), and 10 / 8 / 6 reps -> 12 / 10 / 8, still inside
+// the ranges she did in Round 3. The ride minutes stay (her knees); weights stay her pick. C is as v80 left it.
+const R4_MOVES: Record<PathId, number> = { '38': 4, '48': 5, '60': Infinity };
 const R4_CHAIR_SQUAT: Exercise = {
   ...R3_CHAIR_SQUAT,
-  reps: '10 · sit back to a chair · no weight',
+  reps: '12 · sit back to a chair · no weight',
   notes:
     'Sit back to a chair and stand up. Knees over the toes, not past. No weight this week. ' +
     R3_STRENGTH_NOTE,
 };
-const R4_BAND_ROW: Exercise = { ...R3_BAND_ROW, reps: '10 · thumbs up' };
+const R4_BAND_ROW: Exercise = { ...R3_BAND_ROW, reps: '12 · thumbs up' };
 const R4_INCLINE_PUSHUP: Exercise = {
   ...R3_INCLINE_PUSHUP,
-  reps: '8 · hands on a counter, on fists',
+  reps: '10 · hands on a counter, on fists',
 };
-const R4_DEAD_BUG: Exercise = { ...R3_DEAD_BUG, reps: '6 each side' };
+const R4_DEAD_BUG: Exercise = { ...R3_DEAD_BUG, reps: '8 each side' };
 const R4_GLUTE_BRIDGES: Exercise = { ...R3_GLUTE_BRIDGES, reps: '12 reps · 2-sec hold at top' };
 const R4_PULL_APART: Exercise = { ...R3_PULL_APART, reps: '12' };
-const R4_HINGE: Exercise = { ...R3_HINGE, reps: '10 · holding 2 kg' };
-const R4_DB_ROW: Exercise = { ...R3_DB_ROW, reps: '10 each side · 2 kg · other hand on a chair' };
-const R4_IWYT: Exercise = { ...R3_IWYT, reps: '6 each letter (I, W, Y, T)' };
-const R4_FLOOR_PRESS: Exercise = { ...R3_FLOOR_PRESS, reps: '10 · 2 kg · thumbs facing in' };
-const R4_BIRD_DOG: Exercise = { ...R3_BIRD_DOG, reps: '6 each side · 3-sec hold' };
+const R4_HINGE: Exercise = { ...R3_HINGE, reps: '12 · holding 2 kg' };
+const R4_DB_ROW: Exercise = { ...R3_DB_ROW, reps: '12 each side · 2 kg · other hand on a chair' };
+const R4_IWYT: Exercise = { ...R3_IWYT, reps: '8 each letter (I, W, Y, T)' };
+const R4_FLOOR_PRESS: Exercise = { ...R3_FLOOR_PRESS, reps: '12 · 2 kg · thumbs facing in' };
+const R4_BIRD_DOG: Exercise = { ...R3_BIRD_DOG, reps: '8 each side · 3-sec hold' };
 const R4_SPLIT_SQUAT: Exercise = {
   ...R3_SPLIT_SQUAT,
-  reps: '8 each side · shallow, hold a chair',
+  reps: '10 each side · shallow, hold a chair',
 };
-const R4_HAMMER_CURL: Exercise = { ...R3_HAMMER_CURL, reps: '10 · 1 kg · thumbs up' };
+const R4_HAMMER_CURL: Exercise = { ...R3_HAMMER_CURL, reps: '12 · 1 kg · thumbs up' };
 // v80 (Dec 29 2026) — her PT's homework from Dec 28 goes into the week. WHAT:
 //  - Workout C opens with the hip video as ONE guided 8-minute step (guided-series.ts). It takes the
 //    clamshells' place (they are its first move). C is 1 round, so the series runs once with both sides
@@ -3120,7 +3127,7 @@ PROGRAM.push({
       ],
       cooldown: R4_COOLDOWN,
       rounds: 2,
-      paths: { rideMin: R3_RIDE_MIN, optional: [R4_HAMMER_CURL] },
+      paths: { rideMin: R3_RIDE_MIN, optional: [R4_HAMMER_CURL], moves: R4_MOVES },
     },
     B: {
       id: 'B',
@@ -3130,7 +3137,7 @@ PROGRAM.push({
       main: [R4_HINGE, R4_DB_ROW, R4_IWYT, R4_FLOOR_PRESS, R4_BIRD_DOG, R4_SPLIT_SQUAT],
       cooldown: R4_COOLDOWN,
       rounds: 2,
-      paths: { rideMin: R3_RIDE_MIN, optional: [R4_HAMMER_CURL] },
+      paths: { rideMin: R3_RIDE_MIN, optional: [R4_HAMMER_CURL], moves: R4_MOVES },
     },
     C: {
       id: 'C',

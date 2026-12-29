@@ -42,6 +42,11 @@ export function isRideDay(w: Workout): boolean {
 /** How many of the priority-ordered `main` moves each path shows (60 = all). */
 export const PATH_MOVE_COUNT: Record<PathId, number> = { '38': 3, '48': 4, '60': Infinity };
 
+/** v81: how many main moves THIS workout shows on a path: its own `paths.moves`, else PATH_MOVE_COUNT. */
+export function pathMoveCount(w: Workout, p: PathId): number {
+  return w.paths?.moves?.[p] ?? PATH_MOVE_COUNT[p];
+}
+
 export function isPathId(v: unknown): v is PathId {
   return v === '38' || v === '48' || v === '60';
 }
@@ -56,7 +61,7 @@ export function workoutForPath(w: Workout, path: PathId | null): Workout {
   const spec = w.paths;
   if (!spec) return w;
   const p = path ?? defaultPathFor(w);
-  const count = PATH_MOVE_COUNT[p];
+  const count = pathMoveCount(w, p);
   const main: Exercise[] = [
     ...w.main.slice(0, count),
     ...(p === '60' ? (spec.optional ?? []) : []),

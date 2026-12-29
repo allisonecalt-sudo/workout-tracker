@@ -1088,7 +1088,7 @@ v64 what grew (pure) › wall sit: honest readings only (pre Sep 24 prescribed h
 v64.1 - a partial week never reads like a full one by its number alone › partial squares show count/target, full squares just the number (filled)
 v64.1 - at 360px a value never breaks mid-value › "10 min → 30 min" and the wrist sequence stay on one line; no sideways scroll
 v64.1 - the non-tappable Sick square is the same box as the buttons › same height and width floor, same baseline row, as a tappable square
-v73 - the version › package.json appVersion (the one source) is v80
+v73 - the version › package.json appVersion (the one source) is v81
 v73 — Round 3 Week 1 is the written plan › A: cool-down is chin tucks, then her stretches at 45 s, and no shoulder / calf stretch
 v73 — Round 3 Week 1 is the written plan › A: the five main moves are in priority order, 2 rounds
 v73 — Round 3 Week 1 is the written plan › A: warm-up is the ride ('Outdoor walk', exact name) then the 1-minute primer
@@ -1358,11 +1358,12 @@ v78 — Round 4 Week 1 is written › a knee day still takes her off the ellipti
 v78 — Round 4 Week 1 is written › lighter: no rep ranges, 1 kg curls, 2 kg at most, no weight on the squat
 v78 — Round 4 Week 1 is written › the curl chip opens at the 1 kg the plan says, although 2 kg was last used
 v78 — Round 4 Week 1 is written › the elliptical starts every workout: 10 / 12 / 15 min, never a long ride
-v78 — Round 4 Week 1 is written › the moves on each path: 38 = 3, 48 = 4, 60 = all
+v78 — Round 4 Week 1 is written › the moves on each path: A and B 4 / 5 / all (v81), C 3 / 4 / all
 v78 — Round 4 on the phone › C opens with all three paths, and its first page offers the elliptical
 v78 — Round 4 on the phone › Home: Week 1, 0 of 3, no D, C is Hips + Core
 v78 — Round 4 on the phone › v79: B offers 1-4 kg on hinge, row and press, and saves what she picked
 v78 — Round 4 on the phone › v80: C runs the hip series as one timer that says each move, stops and carries on; the stretch list says 30 s x 2
+v78 — Round 4 on the phone › v81: the path chips count the moves: A 4 / 5 / 6+, C 3 / 4 / 5+
 v78 — the week clock after the break › Sunday Dec 27 opens Round 4 Week 1, empty; the day before is still Round 3
 v78 — the week clock after the break › counts out of 3 with no D, and a later week repeats Week 1 until she writes it
 v79 — 1 to 4 kg on every move that uses a weight › opens on the plan: hinge and press 2 kg, squat none; then on what she used this round

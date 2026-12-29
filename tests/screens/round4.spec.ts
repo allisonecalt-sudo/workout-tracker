@@ -53,6 +53,16 @@ test.describe('v78 — Round 4 on the phone', () => {
     await page.screenshot({ path: 'test-results/r4-prelog-c.png' });
   });
 
+  test('v81: the path chips count the moves: A 4 / 5 / 6+, C 3 / 4 / 5+', async ({ page }) => {
+    await page.locator('button[data-workout="A"]').first().click();
+    const sub = page.locator('.path-chip-sub');
+    await expect(sub).toHaveText(['ride 10 · 4 moves', 'ride 12 · 5 moves', 'ride 15 · 6 moves+']);
+    await page.screenshot({ path: 'test-results/r4-prelog-a.png', fullPage: true });
+    await page.goto('/');
+    await page.locator('button.home-chip[data-workout="C"]').click();
+    await expect(sub).toHaveText(['ride 10 · 3 moves', 'ride 12 · 4 moves', 'ride 15 · 5 moves+']);
+  });
+
   test('v80: C runs the hip series as one timer that says each move, stops and carries on; the stretch list says 30 s x 2', async ({
     page,
   }) => {

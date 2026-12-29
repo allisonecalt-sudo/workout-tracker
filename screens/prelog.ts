@@ -43,7 +43,7 @@ import { bindClick } from '../dom.js';
 import { escapeHtml } from '../format.js';
 import { formatClock, combineDateAndClock } from '../dates.js';
 import { renderActionBar } from '../action-bar.js';
-import { PATH_IDS, PATH_MOVE_COUNT, isPathId, isRideDay, pathLabel } from '../paths.js';
+import { PATH_IDS, pathMoveCount, isPathId, isRideDay, pathLabel } from '../paths.js';
 import { painFromFeel } from '../pain-feel.js';
 import { steppedLineText, steppedLineFor, type SteppedMove } from '../move-feel.js';
 import { planForWeekKey, type Exercise, type Workout, type Phase } from '../program.js';
@@ -187,7 +187,7 @@ function renderPathPicker(w: Workout): string {
     const on = locked ? p === '38' : state.sessionPath === p;
     // v77: A / B list 6 moves in Week 2 (38 = 3, 48 = 4, 60 = all 6 + the optional curl), 5 in Week 1:
     // the chip counts the moves the plan row really has, not a fixed 5.
-    const moves = Math.min(PATH_MOVE_COUNT[p], planMoveCount);
+    const moves = Math.min(pathMoveCount(w, p), planMoveCount);
     const sub = rideOnly
       ? `ride ${spec.rideMin[p]} · stretches`
       : `ride ${spec.rideMin[p]} · ${moves} moves${p === '60' ? '+' : ''}`;

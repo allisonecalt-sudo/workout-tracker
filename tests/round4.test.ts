@@ -39,21 +39,23 @@ const onPath = (id: 'A' | 'B' | 'C', p: PathId): string[] =>
   names(workoutForPath(W.workouts[id], p));
 
 test.describe('v78 — Round 4 Week 1 is written', () => {
-  test('the moves on each path: 38 = 3, 48 = 4, 60 = all', () => {
-    expect(onPath('A', '38')).toEqual(['Chair squat', 'Band row', 'Incline push-up on fists']);
-    expect(onPath('A', '48').slice(3)).toEqual(['Full dead bug']);
-    expect(onPath('A', '60').slice(4)).toEqual(['Glute bridges', 'Band pull-apart', 'Hammer curl']);
+  test('the moves on each path: A and B 4 / 5 / all (v81), C 3 / 4 / all', () => {
+    expect(onPath('A', '38')).toEqual([
+      'Chair squat',
+      'Band row',
+      'Incline push-up on fists',
+      'Full dead bug',
+    ]);
+    expect(onPath('A', '48').slice(4)).toEqual(['Glute bridges']);
+    expect(onPath('A', '60').slice(5)).toEqual(['Band pull-apart', 'Hammer curl']);
     expect(onPath('B', '38')).toEqual([
       'Bodyweight hip hinge',
       'One-arm dumbbell row',
       'IWYT raises',
+      'Floor press',
     ]);
-    expect(onPath('B', '48').slice(3)).toEqual(['Floor press']);
-    expect(onPath('B', '60').slice(4)).toEqual([
-      'Bird dog',
-      'Supported split squat',
-      'Hammer curl',
-    ]);
+    expect(onPath('B', '48').slice(4)).toEqual(['Bird dog']);
+    expect(onPath('B', '60').slice(5)).toEqual(['Supported split squat', 'Hammer curl']);
     expect(onPath('C', '38')).toEqual([
       'Side-lying hip series', // v80: was the clamshells (its first move)
       'Band pull-apart',
